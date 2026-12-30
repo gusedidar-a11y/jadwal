@@ -106,6 +106,44 @@
     th, td { padding: 6px 8px; border: 1px solid var(--border); vertical-align: middle; }
     th { background: #0f172a; position: sticky; top: 0; z-index: 2; text-align: center; }
 
+    /* Header Lampiran & Judul Bersama (Pembagian Tugas = Lampiran I, Konversi Jadwal = Lampiran II) */
+    .doc-header {
+      background: #fff;
+      color: #0f172a;
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-family: "Tahoma", "Arial", sans-serif;
+    }
+    .doc-lampiran-wrap {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
+    .doc-lampiran {
+      width: auto;
+      border-collapse: collapse;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .doc-lampiran td {
+      border: none !important;
+      padding: 1px 2px;
+      background: transparent !important;
+      color: inherit !important;
+      position: static !important;
+      text-align: left;
+    }
+    .doc-lampiran td.lbl { width: 58px; }
+    .doc-lampiran td.col { width: 10px; text-align: center; }
+    .doc-judul {
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
     /* Tabel Konversi Jadwal (Kode Guru + Kode Mapel per Kelas) */
     .konversi-table { background: #fff; color: #0f172a; font-size: 10.5px; border-collapse: collapse; }
     .konversi-table th, .konversi-table td { border: 1px solid #1e293b; padding: 3px 5px; white-space: nowrap; }
@@ -153,6 +191,10 @@
       line-height: 1.35;
       break-inside: avoid;
       page-break-inside: avoid;
+    }
+    .sig-box [contenteditable="true"] {
+      min-height: 1.2em;
+      min-width: 120px;
     }
     .sig-space { height: 42px; }
     .sig-name { font-weight: 700; text-decoration: underline; }
@@ -238,6 +280,7 @@
       font-size: 11px;
       line-height: 1.38;
     }
+	body.paper-f4 .sk-page { max-width: 215mm; }
     .sk-kop {
       position: relative;
       display: flex;
@@ -337,8 +380,6 @@
     .sk-form label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
     .sk-form input, .sk-form select { width: 100%; padding: 6px 8px; font-size: 12px; }
 
-    .print-title { display: none; }
-
     .pill {
       display: inline-block;
       padding: 2px 7px;
@@ -355,14 +396,19 @@
       main { padding: 0; zoom: 0.92; }
       body.tab-sk main { zoom: 1 !important; }
       .table-wrap { border: none; overflow: visible; max-height: none; background: #fff; }
-      .print-title {
-        display: block;
+      .doc-header {
+        background: transparent !important;
+        color: #000 !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
         margin-bottom: 8px;
-        font-size: 14px;
-        font-weight: 700;
-        text-align: center;
-        text-transform: uppercase;
       }
+      .doc-lampiran { font-size: 9.5px; }
+      .doc-judul { font-size: 12px; }
+      .konversi-header { margin-bottom: 4px; }
+      .konversi-header .doc-lampiran-wrap { margin-bottom: 3px; }
+      .konversi-header .doc-lampiran { font-size: 7.5px; line-height: 1.2; }
+      .konversi-header .doc-judul { font-size: 10px; line-height: 1.25; }
       .tugas-table th, .tugas-table td { border-color: #000; font-size: 9.5px; padding: 3px 4px; }
       .tugas-sig-wrap { margin-top: 10px; }
       .tugas-sig {
@@ -441,13 +487,18 @@
       <button class="secondary" onclick="togglePanel('auditPanel')">Audit NIP</button>
       <button class="secondary" onclick="exportCSV()">Export CSV</button>
       <button class="secondary" onclick="exportExcelHTML()">Export XLS</button>
+	  <select id="paperSizeSelect" title="Ukuran Kertas Cetak" onchange="savePaperSize(); updatePrintPageOrientation(activeTab);">
+        <option value="A4">Kertas: A4</option>
+        <option value="F4">Kertas: F4 (215×330mm)</option>
+      </select>
       <button class="print-btn" onclick="printCurrent()">Cetak</button>
+     
     </div>
   </header>
 
   <section class="panel no-print" id="nipPanel">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-      <strong>Mapping NIP Guru (Format: <code>Nama / Kode|NIP</code> per baris, bisa copy-paste dari Excel)</strong>
+      <strong>Mapping NIP &amp; Tugas Tambahan (Format: <code>Nama / Kode | NIP | Tugas Tambahan | Jam</code> per baris, bisa copy-paste dari Excel)</strong>
       <div style="display:flex; gap:8px;">
         <button class="secondary" onclick="resetDefaultNip()">Reset ke Daftar Awal</button>
         <button onclick="saveNipMap()">Simpan &amp; Terapkan</button>
@@ -470,7 +521,7 @@
       <select id="entitySelect" onchange="render()"></select>
     </span>
     <span id="tugasControls" style="display:none;">
-      <input type="text" id="judulRekap" value="PEMBAGIAN TUGAS MENGAJAR SEMESTER GENAP 2026-2027" style="min-width:320px;" oninput="render()" />
+      <input type="text" id="judulRekap" value="PEMBAGIAN TUGAS MENGAJAR" style="min-width:320px;" oninput="saveJudulRekap(this.value); render();" />
       <select id="sumberJam" onchange="invalidateCache(); render();">
         <option value="lessons">Sumber JP: Lessons (Target)</option>
         <option value="cards">Sumber JP: Cards (Terpasang)</option>
@@ -488,7 +539,7 @@
       </select>
     </span>
     <span id="konversiControls" style="display:none;">
-      <input type="text" id="judulKonversi" value="JADWAL PELAJARAN (KODE GURU &amp; KODE MAPEL)" style="min-width:300px;" oninput="render()" />
+      <input type="text" id="judulKonversi" value="JADWAL MENGAJAR" placeholder="Judul (mis: JADWAL MENGAJAR)" style="min-width:240px;" oninput="saveJudulKonversi(this.value); render();" />
       <select id="formatSel" onchange="render()">
         <option value="guru_mapel">Format: KODE_GURU KODE_MAPEL</option>
         <option value="mapel_guru">Format: KODE_MAPEL KODE_GURU</option>
@@ -631,6 +682,23 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       return normalizeName(str).split(" ").filter(t => t.length >= 3);
     }
 
+    function parseTugasDanJam(parts) {
+      let tugas = (parts[2] || "").trim();
+      let jjtt = 0;
+
+      if (parts.length >= 4) {
+        const m = (parts[3] || "").trim().match(/\d+(?:[.,]\d+)?/);
+        jjtt = m ? Number(m[0].replace(",", ".")) : 0;
+      } else if (parts.length === 3 && tugas) {
+        const m = tugas.match(/^(.*?)\s+(\d+(?:[.,]\d+)?)$/);
+        if (m) {
+          tugas = m[1].trim();
+          jjtt = Number(m[2].replace(",", "."));
+        }
+      }
+      return { tugas, jjtt };
+    }
+
     function buildNipIndex(rawText) {
       const exact = {};
       const norm = {};
@@ -639,27 +707,34 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       const nipCount = {};
 
       rawText.split(/\r?\n/).forEach(line => {
-        let idx = line.indexOf("|");
-        if (idx === -1) idx = line.indexOf("\t");
-        if (idx === -1) return;
+        if (!line.trim()) return;
+        const parts = line.includes("|") ? line.split("|") : (line.includes("\t") ? line.split("\t") : null);
+        if (!parts || parts.length < 2) return;
 
-        const name = line.slice(0, idx).trim();
-        const nip = line.slice(idx + 1).trim().replace(/^'+/, "");
+        const name = (parts[0] || "").trim();
+        const nip = (parts[1] || "").trim().replace(/^'+/, "");
+        const { tugas, jjtt } = parseTugasDanJam(parts);
         const n = normalizeName(name);
         const folded = foldLetters(n);
-        entries.push({
+
+        const entry = {
+          index: entries.length,
           name,
           nip,
+          tugas,
+          jjtt,
           norm: n,
           folded,
           tokens: nameTokens(name),
           foldedTokens: nameTokens(name).map(foldLetters)
-        });
-        if (!name || !nip) return;
-        exact[name.toLowerCase()] = nip;
-        if (n) norm[n] = nip;
-        compact[name.toLowerCase().replace(/[^a-z0-9]/g, "")] = nip;
-        nipCount[nip] = (nipCount[nip] || 0) + 1;
+        };
+        entries.push(entry);
+
+        if (!name || (!nip && !tugas && !(jjtt > 0))) return;
+        exact[name.toLowerCase()] = entry;
+        if (n) norm[n] = entry;
+        compact[name.toLowerCase().replace(/[^a-z0-9]/g, "")] = entry;
+        if (nip) nipCount[nip] = (nipCount[nip] || 0) + 1;
       });
 
       return { exact, norm, compact, entries, nipCount, memo: {} };
@@ -679,7 +754,8 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       render();
     }
 
-    function resolveNip(teacher) {
+    function resolveTeacherMeta(teacher) {
+      const empty = { nip: "", tugas: "", jjtt: 0, entryIndex: -1 };
       const tName = (teacher.name || "").trim();
       const tShort = (teacher.short || "").trim();
 
@@ -687,12 +763,12 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         || NIP_INDEX.exact[tShort.toLowerCase()]
         || NIP_INDEX.compact[tName.toLowerCase().replace(/[^a-z0-9]/g, "")]
         || NIP_INDEX.compact[tShort.toLowerCase().replace(/[^a-z0-9]/g, "")];
-      if (exactHit) return exactHit;
+      if (exactHit) return { nip: exactHit.nip, tugas: exactHit.tugas, jjtt: exactHit.jjtt, entryIndex: exactHit.index };
 
       const normName = normalizeName(tName);
       const normShort = normalizeName(tShort);
-      if (NIP_INDEX.norm[normName]) return NIP_INDEX.norm[normName];
-      if (NIP_INDEX.norm[normShort]) return NIP_INDEX.norm[normShort];
+      const normHit = NIP_INDEX.norm[normName] || NIP_INDEX.norm[normShort];
+      if (normHit) return { nip: normHit.nip, tugas: normHit.tugas, jjtt: normHit.jjtt, entryIndex: normHit.index };
 
       const foldedName = foldLetters(normName);
       const tTokens = nameTokens(tName);
@@ -702,41 +778,47 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         let best = null;
         let bestScore = 0;
         for (const e of NIP_INDEX.entries) {
-          if (!e.nip) continue;
-          if (e.folded === foldedName && foldedName.length >= 5) return e.nip;
+          if (!e.nip && !e.tugas && !(e.jjtt > 0)) continue;
+          if (e.folded === foldedName && foldedName.length >= 5) {
+            return { nip: e.nip, tugas: e.tugas, jjtt: e.jjtt, entryIndex: e.index };
+          }
           if (e.foldedTokens.length < 2) continue;
           const overlap = tFoldedTokens.filter(tok => e.foldedTokens.includes(tok)).length;
           const score = overlap / Math.max(tFoldedTokens.length, e.foldedTokens.length);
           if (overlap >= 2 && score > bestScore) {
             bestScore = score;
-            best = e.nip;
+            best = e;
           }
         }
-        if (best) return best;
+        if (best) return { nip: best.nip, tugas: best.tugas, jjtt: best.jjtt, entryIndex: best.index };
       }
 
       for (const e of NIP_INDEX.entries) {
-        if (!e.nip) continue;
+        if (!e.nip && !e.tugas && !(e.jjtt > 0)) continue;
         if (Math.min(tFoldedTokens.length, e.foldedTokens.length) === 1) {
           const singleHit = tFoldedTokens.some(tok => tok.length >= 5 && e.foldedTokens.includes(tok));
-          if (singleHit) return e.nip;
+          if (singleHit) return { nip: e.nip, tugas: e.tugas, jjtt: e.jjtt, entryIndex: e.index };
         }
         if (normName.length >= 6 && e.norm && (e.norm.includes(normName) || normName.includes(e.norm))) {
-          return e.nip;
+          return { nip: e.nip, tugas: e.tugas, jjtt: e.jjtt, entryIndex: e.index };
         }
         if (foldedName.length >= 6 && e.folded && (e.folded.includes(foldedName) || foldedName.includes(e.folded))) {
-          return e.nip;
+          return { nip: e.nip, tugas: e.tugas, jjtt: e.jjtt, entryIndex: e.index };
         }
       }
-      return "";
+      return empty;
     }
 
-    function getNip(teacher) {
+    function getTeacherMeta(teacher) {
       const key = `${teacher.id || ""}|${teacher.name || ""}|${teacher.short || ""}`;
       if (Object.prototype.hasOwnProperty.call(NIP_INDEX.memo, key)) {
         return NIP_INDEX.memo[key];
       }
-      return (NIP_INDEX.memo[key] = resolveNip(teacher));
+      return (NIP_INDEX.memo[key] = resolveTeacherMeta(teacher));
+    }
+
+    function getNip(teacher) {
+      return getTeacherMeta(teacher).nip;
     }
 
     function getNipBirthKey(nip) {
@@ -972,14 +1054,29 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       sel.innerHTML = items.map(it => `<option value="${esc(it.id)}">${esc(it.name)} (${esc(it.short)})</option>`).join("");
     }
 
+function savePaperSize() {
+      const val = document.getElementById("paperSizeSelect")?.value || "A4";
+      localStorage.setItem("asc_paper_size_v1", val);
+    }
+
     function updatePrintPageOrientation(tab) {
+      const paper = document.getElementById("paperSizeSelect")?.value || "A4";
+      const isSk = tab === "sk";
       const styleEl = document.getElementById("printPageStyle");
+
       if (styleEl) {
-        styleEl.textContent = tab === "sk"
-          ? "@page { size: A4 portrait; margin: 8mm 10mm; }"
-          : "@page { size: A4 landscape; margin: 5mm 6mm; }";
+        if (paper === "F4") {
+          styleEl.textContent = isSk
+            ? "@page { size: 215mm 330mm; margin: 8mm 10mm; }"
+            : "@page { size: 330mm 215mm; margin: 5mm 6mm; }";
+        } else {
+          styleEl.textContent = isSk
+            ? "@page { size: A4 portrait; margin: 8mm 10mm; }"
+            : "@page { size: A4 landscape; margin: 5mm 6mm; }";
+        }
       }
-      document.body.classList.toggle("tab-sk", tab === "sk");
+      document.body.classList.toggle("tab-sk", isSk);
+      document.body.classList.toggle("paper-f4", paper === "F4");
     }
 
     function switchTab(tab) {
@@ -1005,6 +1102,25 @@ Muhammad Hudyatama Anshari, S.Pd |`;
     function getTingkat(className) {
       const m = (className || "").trim().toUpperCase().match(/^(XII|XI|X)\b/);
       return m ? m[1] : "LAINNYA";
+    }
+
+    function buildLampiranHeaderHtml(lampiranKey, judulLine1, judulLine2, extraClass, onJudulInput) {
+      const st = getSkState();
+      return `
+        <div class="doc-header${extraClass ? " " + extraClass : ""}">
+          <div class="doc-lampiran-wrap">
+            <table class="doc-lampiran">
+              <tr><td colspan="3" contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateSkField('${lampiranKey}', this.innerText.trim(), true)">${esc(st[lampiranKey])}</td></tr>
+              <tr><td class="lbl">Nomor</td><td class="col">:</td><td contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateSkField('nomor', this.innerText.trim(), true)">${esc(st.nomor)}</td></tr>
+              <tr><td class="lbl">Tanggal</td><td class="col">:</td><td contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateSkField('tanggal', this.innerText.trim(), true)">${esc(st.tanggal)}</td></tr>
+            </table>
+          </div>
+          <div class="doc-judul">
+            <div contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="${onJudulInput}">${esc(judulLine1)}</div>
+            <div>${esc(judulLine2)}</div>
+          </div>
+        </div>
+      `;
     }
 
     function getTugasMatrix(d, sourceMode, filterTingkat, sortMode) {
@@ -1045,10 +1161,41 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         );
       }
 
+      if (filterTingkat === "ALL") {
+        const matchedEntryIdx = new Set();
+        Object.values(teacherMatrix).forEach(tm => {
+          const meta = getTeacherMeta(tm.teacher);
+          if (meta.entryIndex >= 0) matchedEntryIdx.add(meta.entryIndex);
+        });
+
+        Object.values(d.teachers).forEach(t => {
+          if (teacherMatrix[t.id]) return;
+          const meta = getTeacherMeta(t);
+          if (meta.entryIndex >= 0) matchedEntryIdx.add(meta.entryIndex);
+          if (meta.tugas || meta.jjtt > 0) {
+            teacherMatrix[t.id] = { teacher: t, subjects: {}, grandTotal: 0 };
+          }
+        });
+
+        NIP_INDEX.entries.forEach((e, idx) => {
+          if (matchedEntryIdx.has(idx)) return;
+          if (!e.tugas && !(e.jjtt > 0)) return;
+          const vId = `__nip_${idx}`;
+          teacherMatrix[vId] = {
+            teacher: { id: vId, name: e.name, short: e.name },
+            subjects: {},
+            grandTotal: 0
+          };
+        });
+      }
+
       const groups = {};
       allClasses.forEach(c => (groups[`KELAS ${getTingkat(c.name)}`] ||= []).push(c));
       const teachers = Object.values(teacherMatrix)
-        .filter(t => t.grandTotal > 0)
+        .filter(t => {
+          const meta = getTeacherMeta(t.teacher);
+          return t.grandTotal > 0 || meta.jjtt > 0 || Boolean(meta.tugas);
+        })
         .sort((a, b) => compareTeachersByAgeNip(a, b, sortMode));
 
       const result = { groups, allClasses, teachers };
@@ -1067,40 +1214,74 @@ Muhammad Hudyatama Anshari, S.Pd |`;
 
       const filtered = teachers.filter(t => {
         if (!q) return true;
-        const nip = getNip(t.teacher);
+        const meta = getTeacherMeta(t.teacher);
         const subjText = Object.values(t.subjects).map(s => s.subjName).join(" ");
-        return `${t.teacher.name} ${t.teacher.short} ${nip} ${subjText}`.toLowerCase().includes(q);
+        return `${t.teacher.name} ${t.teacher.short} ${meta.nip} ${meta.tugas} ${subjText}`.toLowerCase().includes(q);
       });
 
+      const st = getSkState();
       const groupEntries = Object.entries(groups);
-      let html = `<div class="print-title">${esc(judul)}</div><div class="table-wrap"><table class="tugas-table" id="tugasTable"><thead>`;
-      html += `<tr><th rowspan="2">NO</th><th rowspan="2">NAMA / NIP</th><th rowspan="2">MAPEL</th>`;
+      let html = buildLampiranHeaderHtml(
+        "lampiran1",
+        judul,
+        `SEMESTER ${st.semesterJenis.toUpperCase()} TAHUN PELAJARAN ${st.tahunAjaran}`,
+        "",
+        "saveJudulRekap(this.innerText.trim(), true)"
+      );
+
+      html += `<div class="table-wrap"><table class="tugas-table" id="tugasTable"><thead>`;
+      html += `<tr><th rowspan="2">NO</th><th rowspan="2">NAMA / NIP</th><th rowspan="2">MATA PELAJARAN</th>`;
       groupEntries.forEach(([gName, clsList]) => { html += `<th colspan="${clsList.length}">${esc(gName)}</th>`; });
-      html += `<th rowspan="2">TOTAL JAM</th><th rowspan="2">JUMLAH</th></tr><tr>`;
+      html += `<th rowspan="2">JML</th><th rowspan="2">JJM</th><th rowspan="2">Tugas<br>Tambahan</th><th rowspan="2">JJTT</th><th rowspan="2">Total</th></tr><tr>`;
       allClasses.forEach(c => { html += `<th>${esc(c.short || c.name)}</th>`; });
       html += `</tr></thead>`;
 
       filtered.forEach((tm, idx) => {
         const subjs = Object.values(tm.subjects).sort((a, b) => a.subjName.localeCompare(b.subjName, "id"));
-        const nip = getNip(tm.teacher);
+        const meta = getTeacherMeta(tm.teacher);
+        const nip = meta.nip;
+        const tugasText = meta.tugas || "-";
+        const jjttVal = meta.jjtt || 0;
+        const grandTotalAll = tm.grandTotal + jjttVal;
         const span = Math.max(subjs.length, 1);
 
         html += `<tbody class="teacher-group">`;
-        subjs.forEach((s, sIdx) => {
-          const label = subjs.length > 1 ? `${sIdx + 1}. ${s.subjName}` : s.subjName;
+        if (!subjs.length) {
           html += `<tr>`;
-          if (sIdx === 0) {
-            html += `<td class="center" rowspan="${span}">${idx + 1}</td>`;
-            html += `<td class="left" rowspan="${span}"><div class="bold">${esc(tm.teacher.name)}</div>${
-              nip ? `<div class="nip-sub">${esc(nip)}</div>` : `<div class="nip-missing">NIP belum cocok</div>`
-            }</td>`;
-          }
-          html += `<td class="left">${esc(label)}</td>`;
-          allClasses.forEach(c => { html += `<td class="center">${s.byClass[c.id] || ""}</td>`; });
-          html += `<td class="center bold">${s.total}</td>`;
-          if (sIdx === 0) html += `<td class="center bold" rowspan="${span}">${tm.grandTotal}</td>`;
+          html += `<td class="center">${idx + 1}</td>`;
+          html += `<td class="left"><div class="bold">${esc(tm.teacher.name)}</div>${
+            nip ? `<div class="nip-sub">${esc(nip)}</div>` : `<div class="nip-missing">NIP belum cocok</div>`
+          }</td>`;
+          html += `<td class="center">-</td>`;
+          allClasses.forEach(() => { html += `<td class="center">-</td>`; });
+          html += `<td class="center">-</td>`;
+          html += `<td class="center">-</td>`;
+          html += `<td class="center">${esc(tugasText)}</td>`;
+          html += `<td class="center">${jjttVal || "-"}</td>`;
+          html += `<td class="center bold">${grandTotalAll}</td>`;
           html += `</tr>`;
-        });
+        } else {
+          subjs.forEach((s, sIdx) => {
+            const label = subjs.length > 1 ? `${sIdx + 1}. ${s.subjName}` : s.subjName;
+            html += `<tr>`;
+            if (sIdx === 0) {
+              html += `<td class="center" rowspan="${span}">${idx + 1}</td>`;
+              html += `<td class="left" rowspan="${span}"><div class="bold">${esc(tm.teacher.name)}</div>${
+                nip ? `<div class="nip-sub">${esc(nip)}</div>` : `<div class="nip-missing">NIP belum cocok</div>`
+              }</td>`;
+            }
+            html += `<td class="left">${esc(label)}</td>`;
+            allClasses.forEach(c => { html += `<td class="center">${s.byClass[c.id] || ""}</td>`; });
+            html += `<td class="center">${s.total}</td>`;
+            html += `<td class="center">${s.total}</td>`;
+            if (sIdx === 0) {
+              html += `<td class="center" rowspan="${span}">${esc(tugasText)}</td>`;
+              html += `<td class="center" rowspan="${span}">${jjttVal || "-"}</td>`;
+              html += `<td class="center bold" rowspan="${span}">${grandTotalAll}</td>`;
+            }
+            html += `</tr>`;
+          });
+        }
         html += `</tbody>`;
       });
 
@@ -1170,11 +1351,11 @@ Muhammad Hudyatama Anshari, S.Pd |`;
             <div class="ref-grid">${renderCols(subjectList, "short", "name", cols)}</div>
           </section>
           <aside class="sig-box">
-            <div>${kotaTgl}</div>
+            <div contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateTugasSig('kotaTanggalKonversi', this.innerText.trim(), false)">${kotaTgl}</div>
             <div style="font-weight:700; margin-top:2px;">Kepala Sekolah</div>
             <div class="sig-space"></div>
-            <div class="sig-name">${kepsekNama}</div>
-            <div>${kepsekNip}</div>
+            <div class="sig-name" contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateTugasSig('kepsekNama', this.innerText.trim(), true)">${kepsekNama}</div>
+            <div contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateTugasSig('kepsekNip', this.innerText.trim(), true)">${kepsekNip}</div>
           </aside>
         </div>
       `;
@@ -1240,6 +1421,22 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       if (el) localStorage.setItem("asc_day_limits_v1", el.value);
     }
 
+    function saveJudulRekap(val, fromInline = false) {
+      localStorage.setItem("asc_judul_rekap_v1", val);
+      if (fromInline) {
+        const el = document.getElementById("judulRekap");
+        if (el) el.value = val;
+      }
+    }
+
+    function saveJudulKonversi(val, fromInline = false) {
+      localStorage.setItem("asc_judul_konversi_v1", val);
+      if (fromInline) {
+        const el = document.getElementById("judulKonversi");
+        if (el) el.value = val;
+      }
+    }
+
     function saveKonversiMeta(syncSk = false) {
       const meta = {
         kotaTanggal: document.getElementById("kotaTanggalKonversi")?.value || "",
@@ -1268,6 +1465,18 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       if (savedLimits && document.getElementById("batasHariKonversi")) {
         document.getElementById("batasHariKonversi").value = savedLimits;
       }
+      const savedJudul = localStorage.getItem("asc_judul_rekap_v1");
+      if (savedJudul && document.getElementById("judulRekap")) {
+        document.getElementById("judulRekap").value = savedJudul;
+      }
+      const savedJudulKonv = localStorage.getItem("asc_judul_konversi_v1");
+      if (savedJudulKonv && document.getElementById("judulKonversi")) {
+        document.getElementById("judulKonversi").value = savedJudulKonv;
+      }
+	  const savedPaper = localStorage.getItem("asc_paper_size_v1");
+      if (savedPaper && document.getElementById("paperSizeSelect")) {
+        document.getElementById("paperSizeSelect").value = savedPaper;
+      }
       try {
         const meta = JSON.parse(localStorage.getItem("asc_konversi_meta_v1") || "{}");
         const sk = JSON.parse(localStorage.getItem("asc_sk_state_v1") || "{}");
@@ -1291,7 +1500,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       const fmt = document.getElementById("formatSel").value;
       const tingkat = document.getElementById("filterTingkatKonversi").value;
       const withRoom = document.getElementById("showRuangKonversi").checked;
-      const judul = document.getElementById("judulKonversi").value.trim() || "JADWAL PELAJARAN";
+      const judulBase = document.getElementById("judulKonversi").value.trim() || "JADWAL MENGAJAR";
 
       const classes = Object.values(d.classes)
         .filter(c => tingkat === "ALL" || getTingkat(c.name) === tingkat)
@@ -1337,7 +1546,18 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         });
       });
 
-      let html = `<div class="print-title">${esc(judul)}</div>`;
+      const st = getSkState();
+      const line1 = /semester/i.test(judulBase)
+        ? judulBase
+        : `${judulBase} SEMESTER ${st.semesterJenis.toUpperCase()}`;
+
+      let html = buildLampiranHeaderHtml(
+        "lampiran2",
+        line1,
+        `TAHUN PELAJARAN ${st.tahunAjaran}`,
+        "konversi-header",
+        "saveJudulKonversi(this.innerText.trim(), true)"
+      );
       html += `<div class="muted no-print" style="margin-bottom:6px;">Slot terpetakan: <strong>${matchedSlots}</strong> • Hari: <strong>${d.days.length}</strong> • Jam: <strong>${periods.length}</strong> • Kelas: <strong>${classes.length}</strong></div>`;
       html += `<div class="table-wrap"><table class="konversi-table" id="konversiTable"><colgroup><col style="width:36px;"><col style="width:24px;"><col style="width:58px;">${classes.map(() => "<col>").join("")}</colgroup><thead>`;
       html += `<tr><th class="day-hdr">HARI</th><th class="sub-hdr">JAM</th><th class="sub-hdr waktu-col">WAKTU</th>`;
@@ -1470,6 +1690,8 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         : defaultTahunAjaran.split("/")[0];
 
       const defaults = {
+        lampiran1: "Lampiran I Keputusan Kepala SMK Negeri 7 Purworejo",
+        lampiran2: "Lampiran II Keputusan Kepala SMK Negeri 7 Purworejo",
         nomor: `423.5 / 539 / ${defaultNomorTahun}`,
         semesterJenis: defaultSemesterJenis,
         tahunAjaran: defaultTahunAjaran,
