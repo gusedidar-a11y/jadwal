@@ -63,6 +63,7 @@
     button:hover { opacity: .92; }
     button.secondary { background: var(--card); border-color: #64748b; }
     button.print-btn { background: #16a34a; border-color: #16a34a; }
+    button.bundle-btn { background: #0d9488; border-color: #0d9488; }
     button.tab.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
     main { padding: 0 24px 36px; }
     .summary {
@@ -151,13 +152,13 @@
     .konversi-table thead th.day-hdr { background: #16a34a; color: #fff; }
     .konversi-table thead th.sub-hdr { background: #dbeafe; color: #0f172a; }
 
-    /* Keterangan Daftar Nama Guru & Nama Mapel di bawah tabel konversi + TTD Kepala Sekolah */
+/* Keterangan Daftar Nama Guru (6 kolom penuh) & Nama Mapel sejajar TTD Kepala Sekolah */
     .konversi-footer-layout {
       width: 100%;
       margin-top: 10px;
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      gap: 16px;
+      gap: 10px 16px;
       align-items: start;
       break-inside: avoid;
       page-break-inside: avoid;
@@ -171,9 +172,16 @@
       break-inside: avoid;
       page-break-inside: avoid;
     }
+    .ref-guru-section {
+      grid-column: 1 / -1;
+      width: 100%;
+    }
+    .ref-mapel-section {
+      min-width: 0;
+    }
     .ref-grid {
       display: grid;
-      grid-template-columns: repeat(var(--ref-cols, 4), minmax(0, 1fr));
+      grid-template-columns: repeat(var(--ref-cols, 5), minmax(0, 1fr));
       gap: 4px;
       margin-top: 4px;
     }
@@ -208,6 +216,7 @@
     }
     .ref-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
       font-size: 8px;
       line-height: 1.15;
@@ -222,10 +231,9 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 150px;
     }
     .ref-table th { background: #e2e8f0; font-weight: 700; }
-    .ref-code { width: 38px; max-width: 46px; font-weight: 700; white-space: nowrap; }
+    .ref-code { width: 38px; font-weight: 700; white-space: nowrap; }
     .konversi-table td.hari-cell { background: #f8fafc; font-weight: 700; text-align: center; vertical-align: middle; }
     .konversi-table td.jam-cell, .konversi-table td.waktu-cell { text-align: center; font-variant-numeric: tabular-nums; }
     .konversi-table td.slot-cell { text-align: center; font-weight: 600; min-width: 68px; }
@@ -280,7 +288,7 @@
       font-size: 11px;
       line-height: 1.38;
     }
-	body.paper-f4 .sk-page { max-width: 215mm; }
+    body.paper-f4 .sk-page { max-width: 215mm; }
     .sk-kop {
       position: relative;
       display: flex;
@@ -312,7 +320,6 @@
     .sk-logo-img:not([src]), .sk-logo-img[src=""] { visibility: hidden; }
     .sk-title { text-align: center; margin: 10px 0 12px; line-height: 1.35; }
     .sk-title .sk-bold, .sk-title .sk-num { font-weight: 700; font-size: 12px; }
-    .sk-title .sk-num span { text-decoration: underline; }
     .sk-subtitle {
       text-align: center;
       font-weight: 700;
@@ -380,6 +387,8 @@
     .sk-form label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
     .sk-form input, .sk-form select { width: 100%; padding: 6px 8px; font-size: 12px; }
 
+    #printBundle { display: none; }
+
     .pill {
       display: inline-block;
       padding: 2px 7px;
@@ -395,6 +404,14 @@
       body { background: #fff; color: #000; }
       main { padding: 0; zoom: 0.92; }
       body.tab-sk main { zoom: 1 !important; }
+      body.printing-bundle main { display: none !important; }
+      body.printing-bundle #printBundle { display: block !important; }
+      .bundle-section { display: block; }
+      .bundle-section:not(:last-child) { break-after: page; page-break-after: always; }
+      .bundle-sk { page: sk_portrait; zoom: 1; }
+      .bundle-tugas { page: lampiran_landscape; zoom: 0.92; }
+      .bundle-konversi { page: lampiran_landscape; zoom: 0.92; }
+      .bundle-grid { page: lampiran_landscape; zoom: 0.92; }
       .table-wrap { border: none; overflow: visible; max-height: none; background: #fff; }
       .doc-header {
         background: transparent !important;
@@ -481,20 +498,36 @@
       <strong>aSc Timetables XML Analyzer &amp; Pembagian Tugas Mengajar</strong>
       <div class="muted" id="statusText">Belum ada file XML dimuat</div>
     </div>
-    <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       <input type="file" id="xmlFile" accept=".xml" />
       <button class="secondary" onclick="togglePanel('nipPanel')">Mapping NIP</button>
       <button class="secondary" onclick="togglePanel('auditPanel')">Audit NIP</button>
       <button class="secondary" onclick="exportCSV()">Export CSV</button>
       <button class="secondary" onclick="exportExcelHTML()">Export XLS</button>
-	  <select id="paperSizeSelect" title="Ukuran Kertas Cetak" onchange="savePaperSize(); updatePrintPageOrientation(activeTab);">
+      <select id="paperSizeSelect" title="Ukuran Kertas Cetak" onchange="savePaperSize(); updatePrintPageOrientation(activeTab);">
         <option value="A4">Kertas: A4</option>
         <option value="F4">Kertas: F4 (215×330mm)</option>
       </select>
       <button class="print-btn" onclick="printCurrent()">Cetak</button>
-     
+      <button class="bundle-btn" onclick="printBundle()" title="Gabungkan Keputusan, Pembagian Tugas, dan Konversi Jadwal dalam 1 file PDF">Cetak 1 PDF</button>
+      <button class="secondary" onclick="togglePanel('bundlePanel')">Isi PDF</button>
     </div>
   </header>
+
+  <section class="panel no-print" id="bundlePanel">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div>
+        <strong>Pilih Dokumen untuk Cetak Gabung 1 File PDF:</strong>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:8px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleSk" checked onchange="saveBundlePrefs()" /> Keputusan (SK) — Portrait</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleTugas" checked onchange="saveBundlePrefs()" /> Pembagian Tugas (Lampiran I) — Landscape</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleKonversi" checked onchange="saveBundlePrefs()" /> Konversi Jadwal (Lampiran II) — Landscape</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleGrid" onchange="saveBundlePrefs()" /> Jadwal Grid (sesuai pilihan aktif) — Landscape</label>
+        </div>
+      </div>
+      <button class="bundle-btn" onclick="printBundle()">Cetak Gabung PDF Sekarang</button>
+    </div>
+  </section>
 
   <section class="panel no-print" id="nipPanel">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -558,10 +591,10 @@
         <input type="checkbox" id="useDayLimits" checked onchange="render()" /> Batas Jam/Hari
       </label>
       <input type="text" id="batasHariKonversi" value="senin:10,selasa:10,rabu:12,kamis:12,jumat:6" title="Batas jam per hari (contoh: senin:10,selasa:10,rabu:12,kamis:12,jumat:6)" style="width:270px;" oninput="saveDayLimits(); render();" />
-      <select id="kolomRefKonversi" title="Jumlah kolom Daftar Guru & Mapel" onchange="render()">
+      <select id="kolomRefKonversi" title="Jumlah kolom Daftar Mapel (Guru +1 kolom)" onchange="render()">
         <option value="3">Kolom Ref: 3</option>
-        <option value="4" selected>Kolom Ref: 4</option>
-        <option value="5">Kolom Ref: 5</option>
+        <option value="4">Kolom Ref: 4</option>
+        <option value="5" selected>Kolom Ref: 5</option>
         <option value="6">Kolom Ref: 6</option>
       </select>
       <input type="text" id="kotaTanggalKonversi" value="Purworejo, 30 Desember 2026" title="Tempat & Tanggal TTD" style="width:190px;" oninput="saveKonversiMeta(); render();" />
@@ -584,6 +617,8 @@
     <div class="summary" id="summary"></div>
     <div id="viewContainer"></div>
   </main>
+
+  <div id="printBundle"></div>
 
   <script>
     const DEFAULT_NIP_TEXT = `Ign. Sutriyana, S.Pd | 19680226 200501 1 003
@@ -1054,25 +1089,39 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       sel.innerHTML = items.map(it => `<option value="${esc(it.id)}">${esc(it.name)} (${esc(it.short)})</option>`).join("");
     }
 
-function savePaperSize() {
+    function savePaperSize() {
       const val = document.getElementById("paperSizeSelect")?.value || "A4";
       localStorage.setItem("asc_paper_size_v1", val);
     }
 
-    function updatePrintPageOrientation(tab) {
+    function saveBundlePrefs() {
+      const prefs = {
+        sk: !!document.getElementById("chkBundleSk")?.checked,
+        tugas: !!document.getElementById("chkBundleTugas")?.checked,
+        konversi: !!document.getElementById("chkBundleKonversi")?.checked,
+        grid: !!document.getElementById("chkBundleGrid")?.checked
+      };
+      localStorage.setItem("asc_bundle_prefs_v1", JSON.stringify(prefs));
+    }
+
+    function updatePrintPageOrientation(tab, isBundle = false) {
       const paper = document.getElementById("paperSizeSelect")?.value || "A4";
       const isSk = tab === "sk";
       const styleEl = document.getElementById("printPageStyle");
 
       if (styleEl) {
-        if (paper === "F4") {
-          styleEl.textContent = isSk
-            ? "@page { size: 215mm 330mm; margin: 8mm 10mm; }"
-            : "@page { size: 330mm 215mm; margin: 5mm 6mm; }";
+        const portSize = paper === "F4" ? "215mm 330mm" : "A4 portrait";
+        const landSize = paper === "F4" ? "330mm 215mm" : "A4 landscape";
+        if (isBundle) {
+          styleEl.textContent = `
+            @page { size: ${landSize}; margin: 5mm 6mm; }
+            @page sk_portrait { size: ${portSize}; margin: 8mm 10mm; }
+            @page lampiran_landscape { size: ${landSize}; margin: 5mm 6mm; }
+          `;
         } else {
           styleEl.textContent = isSk
-            ? "@page { size: A4 portrait; margin: 8mm 10mm; }"
-            : "@page { size: A4 landscape; margin: 5mm 6mm; }";
+            ? `@page { size: ${portSize}; margin: 8mm 10mm; }`
+            : `@page { size: ${landSize}; margin: 5mm 6mm; }`;
         }
       }
       document.body.classList.toggle("tab-sk", isSk);
@@ -1086,17 +1135,53 @@ function savePaperSize() {
       document.getElementById("tugasControls").style.display = tab === "tugas" ? "" : "none";
       document.getElementById("konversiControls").style.display = tab === "konversi" ? "" : "none";
       document.getElementById("summary").style.display = (tab === "sk" || !DATA) ? "none" : "";
-      updatePrintPageOrientation(tab);
+      updatePrintPageOrientation(tab, false);
       render();
     }
 
+    function cleanupBundlePrint() {
+      document.body.classList.remove("printing-bundle");
+      const bundleEl = document.getElementById("printBundle");
+      if (bundleEl) bundleEl.innerHTML = "";
+      updatePrintPageOrientation(activeTab, false);
+    }
+
+    window.addEventListener("afterprint", cleanupBundlePrint);
+
     function printCurrent() {
+      cleanupBundlePrint();
       if (activeTab !== "sk" && activeTab !== "tugas" && activeTab !== "grid" && activeTab !== "konversi") {
         switchTab("konversi");
       } else {
-        updatePrintPageOrientation(activeTab);
+        updatePrintPageOrientation(activeTab, false);
       }
       setTimeout(() => window.print(), 60);
+    }
+
+    function printBundle() {
+      const incSk = document.getElementById("chkBundleSk")?.checked ?? true;
+      const incTugas = document.getElementById("chkBundleTugas")?.checked ?? true;
+      const incKonversi = document.getElementById("chkBundleKonversi")?.checked ?? true;
+      const incGrid = document.getElementById("chkBundleGrid")?.checked ?? false;
+
+      if (!incSk && !incTugas && !incKonversi && !incGrid) {
+        return alert("Pilih minimal 1 dokumen pada menu 'Isi PDF'.");
+      }
+      if ((incTugas || incKonversi || incGrid) && !DATA) {
+        return alert("Muat file XML terlebih dahulu agar Pembagian Tugas / Jadwal dapat ikut dicetak.");
+      }
+
+      const parts = [];
+      if (incSk) parts.push(`<section class="bundle-section bundle-sk">${renderSK()}</section>`);
+      if (incTugas) parts.push(`<section class="bundle-section bundle-tugas">${renderTugas(DATA)}</section>`);
+      if (incKonversi) parts.push(`<section class="bundle-section bundle-konversi">${renderKonversi(DATA)}</section>`);
+      if (incGrid) parts.push(`<section class="bundle-section bundle-grid">${renderGrid(DATA)}</section>`);
+
+      const bundleEl = document.getElementById("printBundle");
+      bundleEl.innerHTML = parts.join("");
+      document.body.classList.add("printing-bundle");
+      updatePrintPageOrientation(activeTab, true);
+      setTimeout(() => window.print(), 80);
     }
 
     function getTingkat(className) {
@@ -1305,16 +1390,20 @@ function savePaperSize() {
     }
 
     function buildKonversiFooter(d) {
-      const rawCols = Number(document.getElementById("kolomRefKonversi")?.value || 4);
-      const cols = Math.min(6, Math.max(3, rawCols));
+      const rawCols = Number(document.getElementById("kolomRefKonversi")?.value || 5);
+      const mapelCols = Math.min(6, Math.max(3, rawCols));
+      const guruCols = Math.min(7, mapelCols + 1); // 6 kolom saat Mapel = 5 kolom
 
       const chunkCols = (items, colCount) => {
         if (!items.length) return [[]];
-        const size = Math.ceil(items.length / colCount);
         const out = [];
+        const base = Math.floor(items.length / colCount);
+        const rem = items.length % colCount;
+        let offset = 0;
         for (let i = 0; i < colCount; i++) {
-          const slice = items.slice(i * size, (i + 1) * size);
-          if (slice.length) out.push(slice);
+          const len = base + (i < rem ? 1 : 0);
+          if (len > 0) out.push(items.slice(offset, offset + len));
+          offset += len;
         }
         return out;
       };
@@ -1343,12 +1432,14 @@ function savePaperSize() {
       const kepsekNip = esc(document.getElementById("kepsekNip")?.value.trim() || "NIP. -");
 
       return `
-        <div class="konversi-footer-layout" id="konversiRef" style="--ref-cols:${cols};">
-          <section class="ref-section">
+        <div class="konversi-footer-layout" id="konversiRef">
+          <section class="ref-section ref-guru-section">
             <div class="ref-title">Daftar Nama Guru</div>
-            <div class="ref-grid">${renderCols(teacherList, "short", "name", cols)}</div>
-            <div class="ref-title" style="margin-top:6px;">Nama Mapel</div>
-            <div class="ref-grid">${renderCols(subjectList, "short", "name", cols)}</div>
+            <div class="ref-grid" style="--ref-cols:${guruCols};">${renderCols(teacherList, "short", "name", guruCols)}</div>
+          </section>
+          <section class="ref-section ref-mapel-section">
+            <div class="ref-title">Nama Mapel</div>
+            <div class="ref-grid" style="--ref-cols:${mapelCols};">${renderCols(subjectList, "short", "name", mapelCols)}</div>
           </section>
           <aside class="sig-box">
             <div contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateTugasSig('kotaTanggalKonversi', this.innerText.trim(), false)">${kotaTgl}</div>
@@ -1473,10 +1564,17 @@ function savePaperSize() {
       if (savedJudulKonv && document.getElementById("judulKonversi")) {
         document.getElementById("judulKonversi").value = savedJudulKonv;
       }
-	  const savedPaper = localStorage.getItem("asc_paper_size_v1");
+      const savedPaper = localStorage.getItem("asc_paper_size_v1");
       if (savedPaper && document.getElementById("paperSizeSelect")) {
         document.getElementById("paperSizeSelect").value = savedPaper;
       }
+      try {
+        const bp = JSON.parse(localStorage.getItem("asc_bundle_prefs_v1") || "{}");
+        if (typeof bp.sk === "boolean") document.getElementById("chkBundleSk").checked = bp.sk;
+        if (typeof bp.tugas === "boolean") document.getElementById("chkBundleTugas").checked = bp.tugas;
+        if (typeof bp.konversi === "boolean") document.getElementById("chkBundleKonversi").checked = bp.konversi;
+        if (typeof bp.grid === "boolean") document.getElementById("chkBundleGrid").checked = bp.grid;
+      } catch {}
       try {
         const meta = JSON.parse(localStorage.getItem("asc_konversi_meta_v1") || "{}");
         const sk = JSON.parse(localStorage.getItem("asc_sk_state_v1") || "{}");
@@ -1959,7 +2057,7 @@ function savePaperSize() {
     }
 
     initPersistedInputs();
-    updatePrintPageOrientation(activeTab);
+    updatePrintPageOrientation(activeTab, false);
     render();
   </script>
 </body>
