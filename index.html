@@ -201,6 +201,30 @@
     .tugas-table .nip-missing { color: #b91c1c; font-size: 10px; font-style: italic; }
     .tugas-table tbody.teacher-group { break-inside: avoid; page-break-inside: avoid; }
 
+    /* Tanda tangan Kepala Sekolah di bawah tabel Pembagian Tugas */
+    .tugas-sig-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .tugas-sig {
+      background: #fff;
+      color: #0f172a;
+      padding: 8px 14px;
+      border-radius: 6px;
+      text-align: left;
+      min-width: 210px;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .tugas-sig [contenteditable="true"] {
+      min-height: 1.2em;
+      min-width: 120px;
+    }
+
     /* Halaman Surat Keputusan (SK) Pembagian Tugas */
     .sk-page {
       background: #fff;
@@ -340,6 +364,15 @@
         text-transform: uppercase;
       }
       .tugas-table th, .tugas-table td { border-color: #000; font-size: 9.5px; padding: 3px 4px; }
+      .tugas-sig-wrap { margin-top: 10px; }
+      .tugas-sig {
+        background: transparent !important;
+        color: #000 !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+        font-size: 9.5px;
+        min-width: 190px;
+      }
       .konversi-table thead th { height: 26px; padding: 4px 3px; border: 1px solid #000; }
       .konversi-table th, .konversi-table td { border-color: #000; font-size: 7.5px; padding: 2px 3px; }
       .sk-form { display: none !important; }
@@ -955,7 +988,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       document.getElementById("gridControls").style.display = tab === "grid" ? "" : "none";
       document.getElementById("tugasControls").style.display = tab === "tugas" ? "" : "none";
       document.getElementById("konversiControls").style.display = tab === "konversi" ? "" : "none";
-      document.getElementById("summary").style.display = tab === "sk" ? "none" : "";
+      document.getElementById("summary").style.display = (tab === "sk" || !DATA) ? "none" : "";
       updatePrintPageOrientation(tab);
       render();
     }
@@ -1071,7 +1104,23 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         html += `</tbody>`;
       });
 
-      return html + `</table></div>`;
+      const kotaTgl = esc(document.getElementById("kotaTanggalKonversi")?.value.trim() || "Purworejo, 30 Desember 2026");
+      const kepsekNama = esc(document.getElementById("kepsekNama")?.value.trim() || "Kepala Sekolah");
+      const kepsekNip = esc(document.getElementById("kepsekNip")?.value.trim() || "NIP. -");
+
+      html += `</table></div>`;
+      html += `
+        <div class="tugas-sig-wrap">
+          <div class="tugas-sig">
+            <div contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateTugasSig('kotaTanggalKonversi', this.innerText.trim(), false)">${kotaTgl}</div>
+            <div style="font-weight:700; margin-top:2px;">Kepala Sekolah,</div>
+            <div class="sig-space"></div>
+            <div class="sig-name" contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateTugasSig('kepsekNama', this.innerText.trim(), true)">${kepsekNama}</div>
+            <div contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateTugasSig('kepsekNip', this.innerText.trim(), true)">${kepsekNip}</div>
+          </div>
+        </div>
+      `;
+      return html;
     }
 
     function buildKonversiFooter(d) {
@@ -1208,6 +1257,12 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       }
     }
 
+    function updateTugasSig(targetId, val, syncSk) {
+      const el = document.getElementById(targetId);
+      if (el) el.value = val;
+      saveKonversiMeta(syncSk);
+    }
+
     function initPersistedInputs() {
       const savedLimits = localStorage.getItem("asc_day_limits_v1");
       if (savedLimits && document.getElementById("batasHariKonversi")) {
@@ -1215,9 +1270,10 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       }
       try {
         const meta = JSON.parse(localStorage.getItem("asc_konversi_meta_v1") || "{}");
+        const sk = JSON.parse(localStorage.getItem("asc_sk_state_v1") || "{}");
         if (meta.kotaTanggal) document.getElementById("kotaTanggalKonversi").value = meta.kotaTanggal;
-        if (meta.kepsekNama) document.getElementById("kepsekNama").value = meta.kepsekNama;
-        if (meta.kepsekNip) document.getElementById("kepsekNip").value = meta.kepsekNip;
+        if (meta.kepsekNama || sk.kepsekNama) document.getElementById("kepsekNama").value = meta.kepsekNama || sk.kepsekNama;
+        if (meta.kepsekNip || sk.kepsekNip) document.getElementById("kepsekNip").value = meta.kepsekNip || sk.kepsekNip;
       } catch {}
     }
 
@@ -1348,10 +1404,14 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         ].join(" ").toLowerCase().includes(q);
       });
 
+      const periods = d.periods.length ? d.periods : Array.from({ length: 12 }, (_, i) => ({
+        id: String(i + 1), name: String(i + 1), period: String(i + 1), num: i + 1, starttime: "", endtime: ""
+      }));
+
       let html = `<div class="table-wrap"><table id="mainTable"><thead><tr><th>Jam</th>`;
       d.days.forEach(day => { html += `<th>${esc(day.name)}</th>`; });
       html += `</tr></thead><tbody>`;
-      d.periods.forEach((p, pIdx) => {
+      periods.forEach((p, pIdx) => {
         const pKey = Number(p.num ?? p.period ?? p.id ?? (pIdx + 1));
         const waktuLabel = (p.starttime && p.endtime)
           ? `${p.starttime}-${p.endtime}`
@@ -1413,7 +1473,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         nomor: `423.5 / 539 / ${defaultNomorTahun}`,
         semesterJenis: defaultSemesterJenis,
         tahunAjaran: defaultTahunAjaran,
-		fontSize: "10.5",
+        fontSize: "10.5",
         tempat: "Purworejo",
         tanggal: "29 Desember 2026",
         kepsekNama: document.getElementById("kepsekNama")?.value.trim() || "Kepala Sekolah",
@@ -1469,7 +1529,8 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         if (target) target.value = val;
         saveKonversiMeta(false);
       }
-	  if (key === "fontSize") {
+
+      if (key === "fontSize") {
         const num = Math.min(18, Math.max(8, Number(val) || 10.5));
         const page = document.getElementById("skPage");
         if (page) page.style.setProperty("--sk-body-size", num + "px");
@@ -1522,7 +1583,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
           </label>
           <label>Tahun Ajaran<input id="skIn_tahunAjaran" type="text" value="${esc(st.tahunAjaran)}" placeholder="2026/2027" oninput="updateSkField('tahunAjaran', this.value)" /></label>
           <label>Ukuran Huruf Isi SK (px)<input id="skIn_fontSize" type="number" step="0.5" min="8" max="18" value="${esc(st.fontSize)}" oninput="updateSkField('fontSize', this.value)" /></label>
-		  <label>Ditetapkan di<input type="text" value="${esc(st.tempat)}" oninput="updateSkField('tempat', this.value)" /></label>
+          <label>Ditetapkan di<input type="text" value="${esc(st.tempat)}" oninput="updateSkField('tempat', this.value)" /></label>
           <label>Pada tanggal<input type="text" value="${esc(st.tanggal)}" oninput="updateSkField('tanggal', this.value)" /></label>
           <label>Nama Kepala Sekolah<input type="text" value="${esc(st.kepsekNama)}" oninput="updateSkField('kepsekNama', this.value)" /></label>
           <label>NIP Kepala Sekolah<input type="text" value="${esc(st.kepsekNip)}" oninput="updateSkField('kepsekNip', this.value)" /></label>
@@ -1603,14 +1664,22 @@ Muhammad Hudyatama Anshari, S.Pd |`;
 
     function render() {
       if (activeTab === "sk") {
+        document.getElementById("summary").style.display = "none";
         document.getElementById("viewContainer").innerHTML = renderSK();
         return;
       }
-      if (!DATA) return;
+      if (!DATA) {
+        document.getElementById("summary").style.display = "none";
+        document.getElementById("viewContainer").innerHTML =
+          `<div class="kpi"><span class="muted">Silakan pilih file XML aSc Timetables pada tombol <strong>Pilih File</strong> di kanan atas untuk menampilkan jadwal &amp; pembagian tugas.</span></div>`;
+        return;
+      }
+
       const conflicts = detectConflicts(DATA);
       const teacherLoad = calcTeacherLoad(DATA);
       const matchedCount = teacherLoad.filter(t => t.nip).length;
 
+      document.getElementById("summary").style.display = "";
       document.getElementById("summary").innerHTML = `
         <div class="kpi"><div class="muted">Kelas / Rombel</div><div class="v">${Object.keys(DATA.classes).length}</div></div>
         <div class="kpi"><div class="muted">Guru (NIP Cocok)</div><div class="v">${matchedCount} / ${teacherLoad.length}</div></div>
@@ -1631,6 +1700,17 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       return document.getElementById("konversiTable") || document.getElementById("tugasTable") || document.getElementById("mainTable");
     }
 
+    function getExportBaseName() {
+      const names = {
+        konversi: "jadwal_matriks_konversi",
+        tugas: "pembagian_tugas_mengajar",
+        grid: "jadwal_grid",
+        load: "beban_jam_guru",
+        conflicts: "deteksi_bentrok"
+      };
+      return names[activeTab] || "pembagian_tugas_mengajar";
+    }
+
     function downloadBlob(blob, filename) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1646,18 +1726,19 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       const csv = [...table.rows]
         .map(r => [...r.cells].map(c => `"${c.innerText.replace(/"/g, '""').replace(/\n+/g, " ")}"`).join(","))
         .join("\n");
-      downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }), "pembagian_tugas_mengajar.csv");
+      downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }), `${getExportBaseName()}.csv`);
     }
 
     function exportExcelHTML() {
       const table = getActiveTable();
       if (!table) return alert("Belum ada tabel untuk diekspor.");
-      const html = `<html><head><meta charset="utf-8"></head><body>${table.outerHTML}</body></html>`;
-      downloadBlob(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" }), "pembagian_tugas_mengajar.xls");
+      const html = `<html><head><meta charset="utf-8"><style>table{border-collapse:collapse;}th,td{border:1px solid #000;mso-number-format:"\\@";}</style></head><body>${table.outerHTML}</body></html>`;
+      downloadBlob(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8;" }), `${getExportBaseName()}.xls`);
     }
 
     initPersistedInputs();
     updatePrintPageOrientation(activeTab);
+    render();
   </script>
 </body>
 </html>
