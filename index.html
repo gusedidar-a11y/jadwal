@@ -154,11 +154,17 @@
 
 /* Keterangan Daftar Nama Guru (6 kolom penuh) & Nama Mapel sejajar TTD Kepala Sekolah */
     .konversi-footer-layout {
+      --ref-pad-x: 18px;
+      --ref-gap: 4px;
+      --guru-cols: 6;
+      --mapel-cols: 5;
       width: 100%;
       margin-top: 10px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 10px 16px;
+      grid-template-columns:
+        calc((100% - var(--ref-pad-x) - (var(--guru-cols) - 1) * var(--ref-gap)) * var(--mapel-cols) / var(--guru-cols) + (var(--mapel-cols) - 1) * var(--ref-gap) + var(--ref-pad-x))
+        minmax(0, 1fr);
+      gap: 10px 8px;
       align-items: start;
       break-inside: avoid;
       page-break-inside: avoid;
@@ -190,11 +196,11 @@
       color: #0f172a;
       border: none;
       border-radius: 0;
-      padding: 6px 12px;
+      padding: 6px 8px;
       text-align: left;
       justify-self: end;
       width: fit-content;
-      min-width: 185px;
+      min-width: 0;
       font-size: 10px;
       line-height: 1.35;
       break-inside: avoid;
@@ -478,14 +484,18 @@
         font-size: 5.5px !important;
       }
       .konversi-footer-layout {
+        --ref-pad-x: 14px;
+        --ref-gap: 3px;
         width: 100% !important;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 14px;
+        grid-template-columns:
+          calc((100% - var(--ref-pad-x) - (var(--guru-cols) - 1) * var(--ref-gap)) * var(--mapel-cols) / var(--guru-cols) + (var(--mapel-cols) - 1) * var(--ref-gap) + var(--ref-pad-x))
+          minmax(0, 1fr);
+        gap: 6px 8px;
         margin-top: 6px;
       }
       .ref-section { border: 1px solid #000; border-radius: 0; padding: 4px 6px; margin-top: 0; }
       .ref-grid { grid-template-columns: repeat(var(--ref-cols, 4), minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
-      .sig-box { border: none !important; border-radius: 0; padding: 2px 0 0 8px; text-align: left; font-size: 7.5px; line-height: 1.3; justify-self: end; width: fit-content; min-width: 140px; }
+      .sig-box { border: none !important; border-radius: 0; padding: 2px 0 0 8px; text-align: left; font-size: 7.5px; line-height: 1.3; justify-self: end; width: fit-content; min-width: 0; }
       .sig-space { height: 34px; }
       .ref-title { font-size: 8px; margin: 0 0 2px; padding-bottom: 1px; border-bottom-color: #000; }
       .ref-table th, .ref-table td { border-color: #000; font-size: 6px; padding: 0.5px 2px; line-height: 1.1; }
@@ -1432,7 +1442,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       const kepsekNip = esc(document.getElementById("kepsekNip")?.value.trim() || "NIP. -");
 
       return `
-        <div class="konversi-footer-layout" id="konversiRef">
+        <div class="konversi-footer-layout" id="konversiRef" style="--guru-cols:${guruCols}; --mapel-cols:${mapelCols};">
           <section class="ref-section ref-guru-section">
             <div class="ref-title">Daftar Nama Guru</div>
             <div class="ref-grid" style="--ref-cols:${guruCols};">${renderCols(teacherList, "short", "name", guruCols)}</div>
