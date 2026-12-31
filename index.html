@@ -150,8 +150,11 @@
 
     .timeoff-topbar, .master-toolbar { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; box-shadow: var(--shadow); }
     .timeoff-layout { display: grid; grid-template-columns: minmax(300px,410px) minmax(0,1fr); gap: 14px; align-items: start; }
-    .md-shell { display: grid; grid-template-columns: 190px minmax(0,1fr) 185px; gap: 12px; align-items: start; }
-    @media (max-width: 1024px) { .timeoff-layout, .md-shell { grid-template-columns: 1fr; } }
+    .md-shell { display: grid; grid-template-columns: 205px minmax(0,1fr); gap: 12px; align-items: start; }
+    @media (max-width: 900px) { .timeoff-layout, .md-shell { grid-template-columns: 1fr; } }
+    .md-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .md-row-actions { display: inline-flex; gap: 4px; align-items: center; justify-content: center; white-space: nowrap; }
+    .md-mini-btn { padding: 3px 7px; font-size: 11px; border-radius: 6px; line-height: 1.25; }
     .timeoff-list-panel, .timeoff-editor-panel, .md-sidebar, .md-main, .md-actions { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; box-shadow: var(--shadow); }
     .timeoff-list-scroll, .md-table-wrap { max-height: 62vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
     .to-list-table, .md-table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -1727,11 +1730,15 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       }
       invalidateCache(); syncTingkatDropdowns(); populateEntitySelect(); populateCardsEntitySelect(); mdCloseModal(); render(); showToast("Data disimpan!", "ok");
     }
-    function mdDeleteSelected() {
-      if (!DATA || !MD_SELECTED) return;
-      const d = DATA, id = MD_SELECTED, meta = MD_META[MD_TAB];
+    function escJs(s) {
+      return esc(String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+    }
+
+    function mdDeleteById(id) {
+      if (!DATA || !id) return;
+      const d = DATA, meta = MD_META[MD_TAB];
       if (MD_TAB === "lesson") {
-        if (!confirm("Hapus pelajaran ini beserta kartunya?")) return;
+        if (!confirm("Hapus pelajaran ini beserta kartu jadwalnya?")) return;
         delete d.lessons[id]; delete UNPLACED_PATTERNS[id]; d.cards = d.cards.filter(c=>c.lessonId!==id);
       } else {
         const ent = d[meta.dict][id]; if (!ent || !confirm(`Hapus ${meta.label} "${ent.name}" beserta relasi pelajarannya?`)) return;
@@ -1741,16 +1748,28 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         else if (MD_TAB === "class") { Object.values(d.lessons).forEach(l=>{l.classIds=l.classIds.filter(x=>x!==id);if(!l.classIds.length){delete d.lessons[l.id];delete UNPLACED_PATTERNS[l.id];}}); d.cards.forEach(c=>{c.classIds=c.classIds.filter(x=>x!==id);}); d.cards=d.cards.filter(c=>c.classIds.length&&d.lessons[c.lessonId]); }
         else if (MD_TAB === "classroom") { Object.values(d.lessons).forEach(l=>{if(l.roomIds)l.roomIds=l.roomIds.filter(x=>x!==id);}); d.cards.forEach(c=>{c.roomIds=c.roomIds.filter(x=>x!==id);}); }
       }
-      MD_SELECTED = null; invalidateCache(); syncTingkatDropdowns(); populateEntitySelect(); populateCardsEntitySelect(); render();
+      if (MD_SELECTED === id) MD_SELECTED = null;
+      invalidateCache(); syncTingkatDropdowns(); populateEntitySelect(); populateCardsEntitySelect(); render();
+      showToast(`${meta.label} dihapus.`, "warn");
     }
-    function mdOpenTimeOff() { const ent = DATA?.[MD_META[MD_TAB]?.dict]?.[MD_SELECTED]; if (!ent) return; TIME_OFF_MODE = MD_TAB; TIME_OFF_SELECTED = getEntityTimeOffKey(MD_TAB, ent); switchTab("timeoff"); }
-    function mdOpenLessonsFilter() { if (!DATA || !MD_SELECTED) return; MD_LESSON_FILTER = { type: MD_TAB, id: MD_SELECTED }; MD_TAB = "lesson"; MD_SELECTED = null; render(); }
+    function mdDeleteSelected() { mdDeleteById(MD_SELECTED); }
+
+    function mdOpenTimeOffById(id) {
+      const ent = DATA?.[MD_META[MD_TAB]?.dict]?.[id]; if (!ent) return;
+      TIME_OFF_MODE = MD_TAB; TIME_OFF_SELECTED = getEntityTimeOffKey(MD_TAB, ent); switchTab("timeoff");
+    }
+    function mdOpenLessonsById(id) {
+      if (!DATA || !id) return;
+      MD_LESSON_FILTER = { type: MD_TAB, id }; MD_TAB = "lesson"; MD_SELECTED = null; render();
+    }
+
     function mdImportTeachersFromNip() {
       const d = ensureDataInitialized(), ex = new Set(Object.values(d.teachers).map(t=>normalizeName(t.name))), used = new Set(Object.values(d.teachers).map(t=>(t.short||"").toLowerCase()));
       let add = 0;
       NIP_INDEX.entries.forEach(e => { const n = normalizeName(e.name); if (!e.name || ex.has(n)) return; const id = mdNextId(d.teachers,"T"); d.teachers[id] = { id, name:e.name, short:makeSmartShort(e.name,used,3) }; ex.add(n); add++; });
       invalidateCache(); populateEntitySelect(); populateCardsEntitySelect(); render(); showToast(add ? `${add} guru diimpor.` : "Semua guru sudah ada.", "ok");
     }
+
     function mdGenerateSchedule() {
       if (!DATA || !Object.keys(DATA.lessons).length) return alert("Tambahkan minimal 1 Pelajaran dulu.");
       const d = DATA, limits = parseDayLimits(document.getElementById("batasHariKonversi")?.value || ""), useL = document.getElementById("useDayLimits")?.checked ?? true;
@@ -1771,6 +1790,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       d.cards = nc; invalidateCache(); document.getElementById("statusText").textContent = `Master Data • ${d.cards.length} kartu • ${sol.unplaced.length} belum muat`;
       render(); showToast(`Selesai! ${locked.length+sol.placed.length} blok terpasang (${sol.unplaced.length} di dock).`, sol.unplaced.length?"warn":"ok");
     }
+
     function renderMasterDataView() {
       const d = ensureDataInitialized(), q = document.getElementById("searchInput").value.trim().toLowerCase();
       const limits = parseDayLimits(document.getElementById("batasHariKonversi")?.value || ""), useL = document.getElementById("useDayLimits")?.checked ?? true;
@@ -1779,55 +1799,68 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       const jpS={}, cntS={}, jpT={}, jpC={}, cntC={}, jpR={}, plL={};
       Object.values(d.lessons).forEach(l => { const j=l.periodsPerWeek||0; jpS[l.subjectId]=(jpS[l.subjectId]||0)+j; cntS[l.subjectId]=(cntS[l.subjectId]||0)+1; l.teacherIds.forEach(i=>{jpT[i]=(jpT[i]||0)+j;}); l.classIds.forEach(i=>{jpC[i]=(jpC[i]||0)+j;cntC[i]=(cntC[i]||0)+1;}); });
       d.cards.forEach(c => { plL[c.lessonId]=(plL[c.lessonId]||0)+1; c.roomIds.forEach(i=>{jpR[i]=(jpR[i]||0)+1;}); });
+
+      const rowBtns = (id, allowTimeOff, allowLessons) => `<div class="md-row-actions">
+        <button type="button" class="secondary md-mini-btn" title="Edit" onclick="event.stopPropagation();mdOpenModal('edit','${escJs(id)}')">✏️</button>
+        <button type="button" class="danger-btn md-mini-btn" title="Hapus" onclick="event.stopPropagation();mdDeleteById('${escJs(id)}')">🗑️</button>
+        ${allowTimeOff?`<button type="button" class="secondary md-mini-btn" title="Atur Waktu Kosong" onclick="event.stopPropagation();mdOpenTimeOffById('${escJs(id)}')">⏱️</button>`:""}
+        ${allowLessons?`<button type="button" class="secondary md-mini-btn" title="Lihat Pelajaran" onclick="event.stopPropagation();mdOpenLessonsById('${escJs(id)}')">📚</button>`:""}
+      </div>`;
+
       let th = "", tb = "", fb = "";
       if (MD_TAB === "subject") {
         const items = Object.values(d.subjects).filter(s=>!q||`${s.name} ${s.short}`.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,"id"));
-        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Mata Pelajaran</th><th>Kode</th><th>Pelajaran</th><th>JP</th><th>Waktu Kosong</th></tr>`;
-        tb = items.length ? items.map((s,i)=>`<tr class="md-row${MD_SELECTED===s.id?" active":""}" onclick="mdSelectRow('${esc(s.id)}')" ondblclick="mdOpenModal('edit','${esc(s.id)}')"><td style="text-align:center;">${i+1}</td><td><span class="md-color-dot" style="background:${getSubjectColor(s.short||s.name).bg};"></span><strong>${esc(s.name)}</strong></td><td style="text-align:center;">${esc(s.short)}</td><td style="text-align:center;">${cntS[s.id]||0}</td><td style="text-align:center;">${jpS[s.id]||0}</td><td style="text-align:center;">${mdRenderMiniGrid("subject",s,d.days,d.periods,dayMax,bInfo)}</td></tr>`).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">Belum ada Mapel. Klik <strong>➕ Baru</strong>.</td></tr>`;
+        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Mata Pelajaran</th><th>Kode</th><th>Pelajaran</th><th>JP</th><th>Waktu Kosong</th><th style="width:130px;">Aksi</th></tr>`;
+        tb = items.length ? items.map((s,i)=>`<tr class="md-row${MD_SELECTED===s.id?" active":""}" onclick="mdSelectRow('${escJs(s.id)}')" ondblclick="mdOpenModal('edit','${escJs(s.id)}')"><td style="text-align:center;">${i+1}</td><td><span class="md-color-dot" style="background:${getSubjectColor(s.short||s.name).bg};"></span><strong>${esc(s.name)}</strong></td><td style="text-align:center;">${esc(s.short)}</td><td style="text-align:center;">${cntS[s.id]||0}</td><td style="text-align:center;">${jpS[s.id]||0}</td><td style="text-align:center;">${mdRenderMiniGrid("subject",s,d.days,d.periods,dayMax,bInfo)}</td><td style="text-align:center;">${rowBtns(s.id,true,true)}</td></tr>`).join("") : `<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">Belum ada Mata Pelajaran. Klik <strong>➕ Tambah Mata Pelajaran</strong> di atas.</td></tr>`;
       } else if (MD_TAB === "teacher") {
         const items = Object.values(d.teachers).filter(t=>{const m=getTeacherMeta(t);return !q||`${t.name} ${t.short} ${m.nip} ${m.tugas}`.toLowerCase().includes(q);}).sort((a,b)=>compareTeachersByAgeNip({teacher:a},{teacher:b},"age_nip"));
-        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Nama Guru</th><th>Kode</th><th style="text-align:left;">NIP / Tugas</th><th>JP</th><th>Waktu Kosong</th></tr>`;
-        tb = items.length ? items.map((t,i)=>{const m=getTeacherMeta(t);return `<tr class="md-row${MD_SELECTED===t.id?" active":""}" onclick="mdSelectRow('${esc(t.id)}')" ondblclick="mdOpenModal('edit','${esc(t.id)}')"><td style="text-align:center;">${i+1}</td><td><strong>${esc(t.name)}</strong></td><td style="text-align:center;">${esc(t.short)}</td><td><div class="muted">${esc(m.nip||"-")}</div>${m.tugas?`<div style="font-size:11px;">${esc(m.tugas)}${m.jjtt?` (${m.jjtt})`:""}</div>`:""}</td><td style="text-align:center;">${jpT[t.id]||0}</td><td style="text-align:center;">${mdRenderMiniGrid("teacher",t,d.days,d.periods,dayMax,bInfo)}</td></tr>`;}).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">Belum ada Guru. Klik <strong>➕ Baru</strong> atau <strong>Impor dr NIP</strong>.</td></tr>`;
+        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Nama Guru</th><th>Kode</th><th style="text-align:left;">NIP / Tugas</th><th>JP</th><th>Waktu Kosong</th><th style="width:130px;">Aksi</th></tr>`;
+        tb = items.length ? items.map((t,i)=>{const m=getTeacherMeta(t);return `<tr class="md-row${MD_SELECTED===t.id?" active":""}" onclick="mdSelectRow('${escJs(t.id)}')" ondblclick="mdOpenModal('edit','${escJs(t.id)}')"><td style="text-align:center;">${i+1}</td><td><strong>${esc(t.name)}</strong></td><td style="text-align:center;">${esc(t.short)}</td><td><div class="muted">${esc(m.nip||"-")}</div>${m.tugas?`<div style="font-size:11px;">${esc(m.tugas)}${m.jjtt?` (${m.jjtt})`:""}</div>`:""}</td><td style="text-align:center;">${jpT[t.id]||0}</td><td style="text-align:center;">${mdRenderMiniGrid("teacher",t,d.days,d.periods,dayMax,bInfo)}</td><td style="text-align:center;">${rowBtns(t.id,true,true)}</td></tr>`;}).join("") : `<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">Belum ada Guru. Klik <strong>➕ Tambah Guru</strong> atau <strong>📥 Impor dr NIP</strong> di atas.</td></tr>`;
       } else if (MD_TAB === "class") {
         const items = Object.values(d.classes).filter(c=>!q||`${c.name} ${c.short}`.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,"id",{numeric:true}));
-        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Kelas</th><th>Kode</th><th>Tingkat</th><th>Pelajaran</th><th>JP</th></tr>`;
-        tb = items.length ? items.map((c,i)=>`<tr class="md-row${MD_SELECTED===c.id?" active":""}" onclick="mdSelectRow('${esc(c.id)}')" ondblclick="mdOpenModal('edit','${esc(c.id)}')"><td style="text-align:center;">${i+1}</td><td><strong>${esc(c.name)}</strong></td><td style="text-align:center;">${esc(c.short)}</td><td style="text-align:center;">${esc(getTingkat(c.name))}</td><td style="text-align:center;">${cntC[c.id]||0}</td><td style="text-align:center;">${jpC[c.id]||0}</td></tr>`).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">Belum ada Kelas. Klik <strong>➕ Baru</strong>.</td></tr>`;
+        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Kelas</th><th>Kode</th><th>Tingkat</th><th>Pelajaran</th><th>JP</th><th style="width:105px;">Aksi</th></tr>`;
+        tb = items.length ? items.map((c,i)=>`<tr class="md-row${MD_SELECTED===c.id?" active":""}" onclick="mdSelectRow('${escJs(c.id)}')" ondblclick="mdOpenModal('edit','${escJs(c.id)}')"><td style="text-align:center;">${i+1}</td><td><strong>${esc(c.name)}</strong></td><td style="text-align:center;">${esc(c.short)}</td><td style="text-align:center;">${esc(getTingkat(c.name))}</td><td style="text-align:center;">${cntC[c.id]||0}</td><td style="text-align:center;">${jpC[c.id]||0}</td><td style="text-align:center;">${rowBtns(c.id,false,true)}</td></tr>`).join("") : `<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">Belum ada Kelas. Klik <strong>➕ Tambah Kelas</strong> di atas.</td></tr>`;
       } else if (MD_TAB === "classroom") {
         const items = Object.values(d.classrooms).filter(r=>!q||`${r.name} ${r.short}`.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,"id",{numeric:true}));
-        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Ruang</th><th>Kode</th><th>JP Terjadwal</th></tr>`;
-        tb = items.length ? items.map((r,i)=>`<tr class="md-row${MD_SELECTED===r.id?" active":""}" onclick="mdSelectRow('${esc(r.id)}')" ondblclick="mdOpenModal('edit','${esc(r.id)}')"><td style="text-align:center;">${i+1}</td><td><strong>${esc(r.name)}</strong></td><td style="text-align:center;">${esc(r.short)}</td><td style="text-align:center;">${jpR[r.id]||0}</td></tr>`).join("") : `<tr><td colspan="4" class="muted" style="text-align:center;padding:18px;">Belum ada Ruang. Klik <strong>➕ Baru</strong>.</td></tr>`;
+        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Ruang</th><th>Kode</th><th>JP Terjadwal</th><th style="width:85px;">Aksi</th></tr>`;
+        tb = items.length ? items.map((r,i)=>`<tr class="md-row${MD_SELECTED===r.id?" active":""}" onclick="mdSelectRow('${escJs(r.id)}')" ondblclick="mdOpenModal('edit','${escJs(r.id)}')"><td style="text-align:center;">${i+1}</td><td><strong>${esc(r.name)}</strong></td><td style="text-align:center;">${esc(r.short)}</td><td style="text-align:center;">${jpR[r.id]||0}</td><td style="text-align:center;">${rowBtns(r.id,false,false)}</td></tr>`).join("") : `<tr><td colspan="5" class="muted" style="text-align:center;padding:18px;">Belum ada Ruang. Klik <strong>➕ Tambah Ruang</strong> di atas.</td></tr>`;
       } else {
         if (MD_LESSON_FILTER) { const fe = d[MD_META[MD_LESSON_FILTER.type].dict][MD_LESSON_FILTER.id]; fb = `<span class="pill pill-warn" style="cursor:pointer;" onclick="MD_LESSON_FILTER=null;render();">Filter: ${esc(fe?.name||MD_LESSON_FILTER.id)} ×</span>`; }
         const items = Object.values(d.lessons).filter(l => {
           if (MD_LESSON_FILTER) { if(MD_LESSON_FILTER.type==="teacher"&&!l.teacherIds.includes(MD_LESSON_FILTER.id))return false; if(MD_LESSON_FILTER.type==="subject"&&l.subjectId!==MD_LESSON_FILTER.id)return false; if(MD_LESSON_FILTER.type==="class"&&!l.classIds.includes(MD_LESSON_FILTER.id))return false; }
           return !q || [d.subjects[l.subjectId]?.name,d.subjects[l.subjectId]?.short,...l.teacherIds.map(i=>d.teachers[i]?.name),...l.classIds.map(i=>d.classes[i]?.name)].join(" ").toLowerCase().includes(q);
         }).sort((a,b)=>a.classIds.map(i=>d.classes[i]?.name||"").join(",").localeCompare(b.classIds.map(i=>d.classes[i]?.name||"").join(","),"id",{numeric:true}));
-        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Guru</th><th style="text-align:left;">Mapel</th><th style="text-align:left;">Kelas</th><th>JP</th><th>Pola / Ruang</th><th>Status</th></tr>`;
+        th = `<tr><th style="width:36px;">No</th><th style="text-align:left;">Guru</th><th style="text-align:left;">Mapel</th><th style="text-align:left;">Kelas</th><th>JP</th><th>Pola / Ruang</th><th>Status</th><th style="width:85px;">Aksi</th></tr>`;
         tb = items.length ? items.map((l,i)=>{
           const pat = l.pattern || UNPLACED_PATTERNS[l.id]?.join("+") || inferBlockPatternFromCards(d,l) || "-";
           const rm = (l.roomIds?.length?l.roomIds:(d.cards.find(c=>c.lessonId===l.id)?.roomIds||[])).map(id=>d.classrooms[id]?.short||id).join("/");
           const pl = plL[l.id]||0;
-          return `<tr class="md-row${MD_SELECTED===l.id?" active":""}" onclick="mdSelectRow('${esc(l.id)}')" ondblclick="mdOpenModal('edit','${esc(l.id)}')"><td style="text-align:center;">${i+1}</td><td>${esc(l.teacherIds.map(id=>d.teachers[id]?.name||id).join(" + "))}</td><td><strong>${esc(d.subjects[l.subjectId]?.name||l.subjectId)}</strong></td><td>${esc(l.classIds.map(id=>d.classes[id]?.name||id).join(" + "))}</td><td style="text-align:center;">${l.periodsPerWeek||0}</td><td style="text-align:center;">${esc(pat)}${rm?` • <span class="muted">${esc(rm)}</span>`:""}</td><td style="text-align:center;"><span class="pill ${pl===(l.periodsPerWeek||0)?"pill-ok":"pill-warn"}">${pl}/${l.periodsPerWeek||0}</span></td></tr>`;
-        }).join("") : `<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">Belum ada Pelajaran. Klik <strong>➕ Baru</strong>.</td></tr>`;
+          return `<tr class="md-row${MD_SELECTED===l.id?" active":""}" onclick="mdSelectRow('${escJs(l.id)}')" ondblclick="mdOpenModal('edit','${escJs(l.id)}')"><td style="text-align:center;">${i+1}</td><td>${esc(l.teacherIds.map(id=>d.teachers[id]?.name||id).join(" + "))}</td><td><strong>${esc(d.subjects[l.subjectId]?.name||l.subjectId)}</strong></td><td>${esc(l.classIds.map(id=>d.classes[id]?.name||id).join(" + "))}</td><td style="text-align:center;">${l.periodsPerWeek||0}</td><td style="text-align:center;">${esc(pat)}${rm?` • <span class="muted">${esc(rm)}</span>`:""}</td><td style="text-align:center;"><span class="pill ${pl===(l.periodsPerWeek||0)?"pill-ok":"pill-warn"}">${pl}/${l.periodsPerWeek||0}</span></td><td style="text-align:center;">${rowBtns(l.id,false,false)}</td></tr>`;
+        }).join("") : `<tr><td colspan="8" class="muted" style="text-align:center;padding:18px;">Belum ada Pelajaran. Klik <strong>➕ Tambah Pelajaran</strong> di atas.</td></tr>`;
       }
-      const hasSel = Boolean(MD_SELECTED);
+
       return `<div class="md-shell">
-        <aside class="md-sidebar">${Object.entries(MD_META).map(([k,m])=>`<button type="button" class="md-nav-btn${MD_TAB===k?" active":""}" onclick="mdSwitchEntity('${k}')"><span>${m.icon} ${m.label}</span><span class="md-nav-badge">${counts[k]}</span></button>`).join("")}<hr class="md-sep"/><div class="muted" style="padding:2px 4px;">Klik baris untuk memilih, atau klik 2× untuk Edit.</div></aside>
-        <section class="md-main"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><strong style="font-size:15px;">${MD_META[MD_TAB].icon} Daftar ${MD_META[MD_TAB].label}</strong> ${fb}</div><span class="muted">Total: ${counts[MD_TAB]}</span></div><div class="md-table-wrap"><table class="md-table"><thead>${th}</thead><tbody>${tb}</tbody></table></div></section>
-        <aside class="md-actions">
-          <button type="button" class="print-btn" onclick="mdOpenModal('add')">➕ Baru</button>
-          <button type="button" ${hasSel?"":"disabled"} onclick="mdOpenModal('edit')">✏️ Edit</button>
-          <button type="button" class="danger-btn" ${hasSel?"":"disabled"} onclick="mdDeleteSelected()">🗑️ Hapus</button>
-          <hr class="md-sep"/>
-          ${(MD_TAB==="teacher"||MD_TAB==="subject")?`<button type="button" class="secondary" ${hasSel?"":"disabled"} onclick="mdOpenTimeOff()">⏱️ Waktu Kosong</button>`:""}
-          ${["teacher","subject","class"].includes(MD_TAB)?`<button type="button" class="secondary" ${hasSel?"":"disabled"} onclick="mdOpenLessonsFilter()">📚 Pelajaran</button>`:""}
-          ${MD_TAB==="teacher"?`<button type="button" class="secondary" onclick="mdImportTeachersFromNip()">📥 Impor dr NIP</button>`:""}
+        <aside class="md-sidebar">
+          ${Object.entries(MD_META).map(([k,m])=>`<button type="button" class="md-nav-btn${MD_TAB===k?" active":""}" onclick="mdSwitchEntity('${k}')"><span>${m.icon} ${m.label}</span><span class="md-nav-badge">${counts[k]}</span></button>`).join("")}
           <hr class="md-sep"/>
           <button type="button" class="warn-btn" onclick="mdGenerateSchedule()">⚡ Generate Jadwal</button>
           <button type="button" class="secondary" onclick="switchTab('master')">🧩 Master Jadwal</button>
           <button type="button" class="secondary" onclick="exportGeneratedXML()">💾 Export XML</button>
           <button type="button" class="secondary" onclick="mdResetAllData()">🧹 Kosongkan Data</button>
         </aside>
+        <section class="md-main">
+          <div class="md-toolbar">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:15px;">${MD_META[MD_TAB].icon} Daftar ${MD_META[MD_TAB].label} (${counts[MD_TAB]})</strong>
+              ${fb}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="print-btn" onclick="mdOpenModal('add')">➕ Tambah ${MD_META[MD_TAB].label}</button>
+              ${MD_TAB==="teacher"?`<button type="button" class="secondary" onclick="mdImportTeachersFromNip()">📥 Impor Guru dr NIP</button>`:""}
+            </div>
+          </div>
+          <div class="md-table-wrap"><table class="md-table"><thead>${th}</thead><tbody>${tb}</tbody></table></div>
+        </section>
       </div>`;
     }
 
