@@ -1221,70 +1221,231 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       Object.values(tDict).forEach(t => { tCellOff[t.id] = getEntityBlockedSet("teacher", t); });
       Object.values(sDict).forEach(s => { sCellOff[s.id] = getEntityBlockedSet("subject", s); });
 
-      const run = (jitter) => {
-        const tBusy = new Set(), cBusy = new Set(), rBusy = new Set(), clsDay = {}, lDays = {};
-        fixedPlacedBlocks.forEach(fb => {
-          for (let p = fb.startPeriod; p < fb.startPeriod + fb.dur; p++) {
-            fb.teacherIds.forEach(id => tBusy.add(`${fb.dayIndex}|${p}|${id}`));
-            fb.classIds.forEach(id => { cBusy.add(`${fb.dayIndex}|${p}|${id}`); clsDay[`${id}|${fb.dayIndex}`] = (clsDay[`${id}|${fb.dayIndex}`]||0) + 1; });
-            fb.roomIds.forEach(id => rBusy.add(`${fb.dayIndex}|${p}|${id}`));
-          }
-          (lDays[fb.lessonId] ||= new Set()).add(fb.dayIndex);
-        });
-        const extraC = (b) => (sCellOff[b.subjectId]?.size || 0) + b.teacherIds.reduce((a,id) => a + (tCellOff[id]?.size||0), 0);
-        const ordered = blocksToPlace.slice().sort((a,b) => {
-          const oA = (a.teacherIds.some(id=>teacherOffDays[id]?.size)?10:0) + extraC(a);
-          const oB = (b.teacherIds.some(id=>teacherOffDays[id]?.size)?10:0) + extraC(b);
-          if (oB !== oA) return oB - oA;
-          if (b.dur !== a.dur) return b.dur - a.dur;
-          const lA = Math.max(...a.teacherIds.map(id=>tLoad[id]||0), ...a.classIds.map(id=>cLoad[id]||0));
-          const lB = Math.max(...b.teacherIds.map(id=>tLoad[id]||0), ...b.classIds.map(id=>cLoad[id]||0));
-          return lB !== lA ? lB - lA : (jitter ? Math.random() - .5 : 0);
-        });
-        const canPlace = (blk, dIdx, sp, distinct) => {
-          if (sp < 1 || sp + blk.dur - 1 > dayMaxPeriods[dIdx]) return false;
-          if (distinct && lDays[blk.lessonId]?.has(dIdx)) return false;
-          if (blk.teacherIds.some(id => teacherOffDays[id]?.has(dIdx))) return false;
-          const sOff = sCellOff[blk.subjectId];
-          for (let p = sp; p < sp + blk.dur; p++) {
-            const sk = `${dIdx}|${p}`;
-            if (blockedSet.has(sk) || (sOff && sOff.has(sk))) return false;
-            for (const id of blk.teacherIds) if (tCellOff[id]?.has(sk) || tBusy.has(`${sk}|${id}`)) return false;
-            for (const id of blk.classIds) if (cBusy.has(`${sk}|${id}`)) return false;
-            for (const id of blk.roomIds) if (rBusy.has(`${sk}|${id}`)) return false;
-          }
-          return true;
-        };
-        const placed = [], unplaced = [];
-        for (const blk of ordered) {
-          let best = null, bestSc = Infinity;
-          for (const dist of [true, false]) {
-            for (let dIdx = 0; dIdx < days.length; dIdx++) {
-              for (let sp = 1; sp + blk.dur - 1 <= dayMaxPeriods[dIdx]; sp++) {
-                if (!canPlace(blk, dIdx, sp, dist)) continue;
-                const cl = Math.max(...blk.classIds.map(id => clsDay[`${id}|${dIdx}`]||0));
-                const adj = (sp > 1 && blk.classIds.every(id => cBusy.has(`${dIdx}|${sp-1}|${id}`) || blockedSet.has(`${dIdx}|${sp-1}`))) ? -2 : 0;
-                const sc = cl*10 + sp*1.5 + adj + (jitter ? Math.random()*3.5 : 0);
-                if (sc < bestSc) { bestSc = sc; best = { dIdx, sp }; }
-              }
-            }
-            if (best) break;
-          }
-          if (best) {
-            for (let p = best.sp; p < best.sp + blk.dur; p++) {
-              blk.teacherIds.forEach(id => tBusy.add(`${best.dIdx}|${p}|${id}`));
-              blk.classIds.forEach(id => { cBusy.add(`${best.dIdx}|${p}|${id}`); clsDay[`${id}|${best.dIdx}`] = (clsDay[`${id}|${best.dIdx}`]||0) + 1; });
-              blk.roomIds.forEach(id => rBusy.add(`${best.dIdx}|${p}|${id}`));
-            }
-            (lDays[blk.lessonId] ||= new Set()).add(best.dIdx);
-            placed.push({ ...blk, dayIndex: best.dIdx, startPeriod: best.sp });
-          } else unplaced.push(blk);
+      const staticOk = (blk, dIdx, sp) => {
+        if (sp < 1 || sp + blk.dur - 1 > dayMaxPeriods[dIdx]) return false;
+        if (blk.teacherIds.some(id => teacherOffDays[id]?.has(dIdx))) return false;
+        const sOff = sCellOff[blk.subjectId];
+        for (let p = sp; p < sp + blk.dur; p++) {
+          const sk = `${dIdx}|${p}`;
+          if (blockedSet.has(sk) || (sOff && sOff.has(sk))) return false;
+          for (const id of blk.teacherIds) if (tCellOff[id]?.has(sk)) return false;
         }
-        return { placed, unplaced };
+        return true;
       };
-      let best = run(false);
-      for (let i = 0; i < 40 && best.unplaced.length > 0; i++) { const cand = run(true); if (cand.unplaced.length < best.unplaced.length) best = cand; }
-      return best;
+
+      const validStarts = new Map();
+      blocksToPlace.forEach(blk => {
+        const list = [];
+        for (let dIdx = 0; dIdx < days.length; dIdx++) {
+          for (let sp = 1; sp + blk.dur - 1 <= dayMaxPeriods[dIdx]; sp++) {
+            if (staticOk(blk, dIdx, sp)) list.push([dIdx, sp]);
+          }
+        }
+        validStarts.set(blk, list);
+      });
+
+      const createEngine = () => {
+        const tGrid = new Map(), cGrid = new Map(), rGrid = new Map();
+        const clsDay = {}, lDays = {}, undoLog = [];
+        let seqId = 1, activeItems = [];
+
+        const writeGrids = (item, put) => {
+          const { blk, dIdx, sp } = item;
+          for (let p = sp; p < sp + blk.dur; p++) {
+            blk.teacherIds.forEach(id => { const k=`${dIdx}|${p}|${id}`; put?tGrid.set(k,item):tGrid.delete(k); });
+            blk.classIds.forEach(id => { const k=`${dIdx}|${p}|${id}`; put?cGrid.set(k,item):cGrid.delete(k); const dk=`${id}|${dIdx}`; clsDay[dk]=(clsDay[dk]||0)+(put?1:-1); });
+            blk.roomIds.forEach(id => { const k=`${dIdx}|${p}|${id}`; put?rGrid.set(k,item):rGrid.delete(k); });
+          }
+          const lm = (lDays[blk.lessonId] ||= new Map());
+          if (put) lm.set(dIdx, (lm.get(dIdx)||0) + 1);
+          else { const v=(lm.get(dIdx)||0)-1; if(v<=0)lm.delete(dIdx); else lm.set(dIdx,v); }
+        };
+        const placeItem = (blk, dIdx, sp, isFixed, logIt = true) => {
+          const item = { id: seqId++, blk, dIdx, sp, isFixed, alive: true };
+          writeGrids(item, true); activeItems.push(item);
+          if (logIt) undoLog.push({ op: "add", item });
+          return item;
+        };
+        const removeItem = (item, logIt = true) => {
+          if (!item.alive) return;
+          item.alive = false; writeGrids(item, false);
+          if (logIt) undoLog.push({ op: "del", item });
+        };
+        const restoreItem = (item) => {
+          if (item.alive) return;
+          item.alive = true; writeGrids(item, true); activeItems.push(item);
+        };
+        const rollbackTo = (cp) => {
+          while (undoLog.length > cp) {
+            const act = undoLog.pop();
+            if (act.op === "add") removeItem(act.item, false);
+            else restoreItem(act.item);
+          }
+        };
+        const getConflicts = (blk, dIdx, sp, protectedIds) => {
+          if (!staticOk(blk, dIdx, sp)) return null;
+          const hit = new Set();
+          for (let p = sp; p < sp + blk.dur; p++) {
+            for (const id of blk.teacherIds) { const x=tGrid.get(`${dIdx}|${p}|${id}`); if(x){ if(x.isFixed||protectedIds?.has(x.id)) return null; hit.add(x); } }
+            for (const id of blk.classIds) { const x=cGrid.get(`${dIdx}|${p}|${id}`); if(x){ if(x.isFixed||protectedIds?.has(x.id)) return null; hit.add(x); } }
+            for (const id of blk.roomIds) { const x=rGrid.get(`${dIdx}|${p}|${id}`); if(x){ if(x.isFixed||protectedIds?.has(x.id)) return null; hit.add(x); } }
+          }
+          return [...hit];
+        };
+        const scorePos = (blk, dIdx, sp, jitter) => {
+          const cl = Math.max(...blk.classIds.map(id => clsDay[`${id}|${dIdx}`]||0));
+          const adj = (sp > 1 && blk.classIds.every(id => cGrid.has(`${dIdx}|${sp-1}|${id}`) || blockedSet.has(`${dIdx}|${sp-1}`))) ? -2 : 0;
+          return cl*10 + sp*1.5 + adj + (jitter ? Math.random()*jitter : 0);
+        };
+        const tryDirect = (blk, jitter) => {
+          const starts = validStarts.get(blk) || [];
+          for (const dist of [true, false]) {
+            let best = null, bestSc = Infinity;
+            for (const [dIdx, sp] of starts) {
+              if (dist && (lDays[blk.lessonId]?.get(dIdx)||0) > 0) continue;
+              const cf = getConflicts(blk, dIdx, sp, null);
+              if (cf && cf.length === 0) { const sc = scorePos(blk, dIdx, sp, jitter); if (sc < bestSc) { bestSc=sc; best={dIdx,sp}; } }
+            }
+            if (best) { placeItem(blk, best.dIdx, best.sp, false, false); return true; }
+          }
+          return false;
+        };
+        const trySwapInsert = (blk, depth, protectedIds, budget) => {
+          if (budget.steps-- <= 0) return false;
+          const starts = validStarts.get(blk) || [];
+          for (const dist of [true, false]) {
+            let best = null, bestSc = Infinity;
+            for (const [dIdx, sp] of starts) {
+              if (dist && (lDays[blk.lessonId]?.get(dIdx)||0) > 0) continue;
+              const cf = getConflicts(blk, dIdx, sp, protectedIds);
+              if (cf && cf.length === 0) { const sc = scorePos(blk, dIdx, sp, 0); if (sc < bestSc) { bestSc=sc; best={dIdx,sp}; } }
+            }
+            if (best) { placeItem(blk, best.dIdx, best.sp, false, true); return true; }
+          }
+          if (depth <= 0) return false;
+          const cands = [];
+          for (const [dIdx, sp] of starts) {
+            const cf = getConflicts(blk, dIdx, sp, protectedIds);
+            if (cf && cf.length >= 1 && cf.length <= 2) {
+              const distPen = (lDays[blk.lessonId]?.get(dIdx)||0) > 0 ? 50 : 0;
+              cands.push({ dIdx, sp, cf, sc: cf.length*100 + distPen + scorePos(blk, dIdx, sp, 1) });
+            }
+          }
+          cands.sort((a,b) => a.sc - b.sc);
+          const limit = Math.min(cands.length, 22);
+          for (let i = 0; i < limit; i++) {
+            if (budget.steps <= 0) break;
+            const { dIdx, sp, cf } = cands[i], cp = undoLog.length;
+            cf.forEach(item => removeItem(item, true));
+            const newIt = placeItem(blk, dIdx, sp, false, true);
+            const nextProt = new Set(protectedIds); nextProt.add(newIt.id);
+            let allOk = true;
+            for (const displaced of cf) {
+              if (!trySwapInsert(displaced.blk, depth - 1, nextProt, budget)) { allOk = false; break; }
+            }
+            if (allOk) return true;
+            rollbackTo(cp);
+          }
+          return false;
+        };
+        const snapshot = () => {
+          activeItems = activeItems.filter(x => x.alive);
+          let distPenalty = 0;
+          Object.values(lDays).forEach(m => m.forEach(cnt => { if (cnt > 1) distPenalty += (cnt - 1); }));
+          return {
+            placed: activeItems.filter(x => !x.isFixed).map(x => ({ ...x.blk, dayIndex: x.dIdx, startPeriod: x.sp })),
+            distPenalty
+          };
+        };
+        fixedPlacedBlocks.forEach(fb => placeItem(fb, fb.dayIndex, fb.startPeriod, true, false));
+        return { tryDirect, trySwapInsert, removeItem, placeItem, rollbackTo, snapshot, getMovable: () => activeItems.filter(x => x.alive && !x.isFixed), undoLog, getConflicts };
+      };
+
+      const sortBlocks = (list, noise) => list.slice().sort((a,b) => {
+        const dA = (validStarts.get(a)?.length || 0), dB = (validStarts.get(b)?.length || 0);
+        const sA = dA - b.dur*0 + (a.dur* -3) + (noise ? (Math.random()-0.5)*noise : 0);
+        const sB = dB - a.dur*0 + (b.dur* -3) + (noise ? (Math.random()-0.5)*noise : 0);
+        if (Math.abs(sA - sB) > 0.01) return sA - sB;
+        const lA = Math.max(...a.teacherIds.map(i=>tLoad[i]||0), ...a.classIds.map(i=>cLoad[i]||0));
+        const lB = Math.max(...b.teacherIds.map(i=>tLoad[i]||0), ...b.classIds.map(i=>cLoad[i]||0));
+        return lB - lA;
+      });
+
+      const deadline = Date.now() + 1200;
+      let bestPlaced = [], bestUnplaced = blocksToPlace.slice(), bestPenalty = Infinity;
+
+      // Fase 1: Multi-Start MRV Greedy (hingga 50 percobaan)
+      for (let attempt = 0; attempt < 50; attempt++) {
+        if (attempt > 0 && Date.now() > deadline - 450) break;
+        const eng = createEngine(), unp = [];
+        const ord = sortBlocks(blocksToPlace, attempt === 0 ? 0 : (attempt < 15 ? 4 : 12));
+        for (const blk of ord) if (!eng.tryDirect(blk, attempt === 0 ? 0 : 2.5)) unp.push(blk);
+        const snap = eng.snapshot();
+        if (unp.length < bestUnplaced.length || (unp.length === bestUnplaced.length && snap.distPenalty < bestPenalty)) {
+          bestPlaced = snap.placed; bestUnplaced = unp; bestPenalty = snap.distPenalty;
+          if (bestUnplaced.length === 0 && bestPenalty === 0) break;
+        }
+      }
+
+      // Fase 2: Recursive Swap & Ruin-and-Recreate bila masih ada blok yang belum masuk
+      if (bestUnplaced.length > 0 && Date.now() < deadline) {
+        const eng = createEngine();
+        bestPlaced.forEach(p => eng.placeItem(p, p.dayIndex, p.startPeriod, false, false));
+        let curUnplaced = bestUnplaced.slice();
+
+        const runSwapPass = (maxDepth) => {
+          const still = [];
+          for (const u of curUnplaced) {
+            if (!eng.trySwapInsert(u, maxDepth, new Set(), { steps: 180 })) still.push(u);
+          }
+          curUnplaced = still;
+        };
+        runSwapPass(2);
+
+        // Ruin-and-Recreate jika masih tersisa
+        let round = 0;
+        while (curUnplaced.length > 0 && Date.now() < deadline && round < 35) {
+          round++;
+          const cp = eng.undoLog.length;
+          const target = curUnplaced[round % curUnplaced.length];
+          const starts = validStarts.get(target) || [];
+          if (!starts.length) { curUnplaced.push(curUnplaced.shift()); continue; }
+
+          const pick = starts[Math.floor(Math.random() * starts.length)];
+          const cf = eng.getConflicts(target, pick[0], pick[1], new Set());
+          if (!cf) continue;
+
+          const movable = eng.getMovable();
+          const related = movable.filter(m => m.blk.classIds.some(c=>target.classIds.includes(c)) || m.blk.teacherIds.some(t=>target.teacherIds.includes(t)));
+          const extra = [];
+          for (let k = 0; k < 3 && related.length; k++) extra.push(related[Math.floor(Math.random() * related.length)]);
+
+          const evicted = [...new Set([...cf, ...extra])];
+          evicted.forEach(it => eng.removeItem(it, true));
+          eng.placeItem(target, pick[0], pick[1], false, true);
+
+          const pool = sortBlocks([...evicted.map(x=>x.blk), ...curUnplaced.filter(x=>x!==target)], 3);
+          const nextUnp = [];
+          for (const blk of pool) {
+            if (!eng.trySwapInsert(blk, 1, new Set(), { steps: 90 })) nextUnp.push(blk);
+          }
+
+          const snap = eng.snapshot();
+          if (nextUnp.length < curUnplaced.length || (nextUnp.length === curUnplaced.length && snap.distPenalty <= bestPenalty)) {
+            curUnplaced = nextUnp;
+            bestPlaced = snap.placed; bestUnplaced = nextUnp; bestPenalty = snap.distPenalty;
+          } else {
+            eng.rollbackTo(cp);
+          }
+        }
+
+        if (curUnplaced.length < bestUnplaced.length) {
+          const snap = eng.snapshot();
+          bestPlaced = snap.placed; bestUnplaced = curUnplaced;
+        }
+      }
+
+      return { placed: bestPlaced, unplaced: bestUnplaced };
     }
 
     function inferBlockPatternFromCards(d, lesson) {
