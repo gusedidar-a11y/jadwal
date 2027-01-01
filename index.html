@@ -4363,7 +4363,9 @@ function exportFullBackupJSON() {
         if (k && k.startsWith("asc_")) dump.storage[k] = localStorage.getItem(k);
       }
       const sp = getSchoolProfile();
-      const fname = sanitizeFileName(`Backup_SiJadwal_${sp.jenjang}_${sp.namaSekolah}`) + ".json";
+      const now = new Date(), pad = (n) => String(n).padStart(2, "0");
+      const tgl = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`, jam = `${pad(now.getHours())}-${pad(now.getMinutes())}`;
+      const fname = sanitizeFileName(`Backup_SiJadwal_${sp.namaSekolah}_${tgl}_${jam}`) + ".json";
       downloadBlob(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json;charset=utf-8;" }), fname);
       showToast("Backup database lengkap (.json) berhasil diunduh!", "ok");
     }
