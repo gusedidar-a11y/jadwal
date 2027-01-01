@@ -303,6 +303,12 @@
     .sc-sig-full { margin-top: 14px; display: flex; justify-content: flex-end; font-size: 10.5px; line-height: 1.4; }
     .sc-sig-full-inner { min-width: 195px; text-align: left; }
     #printBundle { display: none; }
+    /* ---- 📝 Watermark DRAF (hanya tampil saat cetak/PDF, bila diaktifkan) ---- */
+    #draftWatermark { display: none; }
+    @media print {
+      body.draft-mark #draftWatermark { display: grid !important; grid-template-columns: repeat(3, 1fr); place-items: center; position: fixed; inset: 0; z-index: 9999; pointer-events: none; }
+      body.draft-mark #draftWatermark span { transform: rotate(-28deg); font: 900 44px Arial, sans-serif; color: rgba(220, 38, 38, .13); letter-spacing: 8px; }
+    }
     .pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
     .pill-warn { background: rgba(245,158,11,.18); color: #d97706; }
     .pill-ok { background: rgba(34,197,94,.18); color: #16a34a; }
@@ -388,6 +394,7 @@
         <label class="secondary file-lbl" for="xmlFile" title="Impor jadwal aSc Timetables (.xml)">📂 <span class="lbl">Buka XML</span><input type="file" id="xmlFile" accept=".xml" style="display:none;" /></label>
         <button type="button" class="secondary" id="btnBackupDb" onclick="exportFullBackupJSON()" title="Unduh seluruh database (Master Data, NIP, Waktu Kosong, SK, Jadwal)">💾 <span class="lbl">Backup DB</span><span class="pill" id="backupAgeBadge" style="display:none;font-size:9.5px;padding:0 6px;margin-left:5px;"></span></button>
         <label class="secondary file-lbl" title="Pulihkan dari file Backup DB (.json)">📥 <span class="lbl">Restore DB</span><input type="file" accept=".json" style="display:none;" onchange="importFullBackupJSON(this)" /></label>
+        <button type="button" class="secondary" onclick="openArchiveModal()" title="Simpan & muat snapshot per semester (2026/2027 Ganjil, dst.) — pindah semester tanpa kehilangan jadwal lama">🗄️ <span class="lbl">Arsip</span></button>
       </span>
       <span class="hdr-sep"></span>
       <span class="hdr-group" title="Pengaturan sekolah & guru">
@@ -406,6 +413,7 @@
           <option value="A4">A4</option><option value="F4">F4</option>
         </select>
         <button type="button" class="print-btn" onclick="printCurrent()" title="Cetak / simpan tab aktif sebagai PDF — nama file otomatis sesuai pilihan aktif">🖨️ <span class="lbl">Cetak</span></button>
+        <button type="button" class="secondary" id="draftMarkBtn" onclick="toggleDraftMark()" title="Tampilkan watermark DRAF pada semua dokumen yang dicetak/di-PDF-kan — matikan saat dokumen final" aria-pressed="false">📝 <span class="lbl">DRAF</span></button>
         <button type="button" class="bundle-btn" onclick="togglePanel('bundlePanel')" title="Pilih dokumen yang digabung (SK, Pembagian Tugas, Konversi, dll.), lalu cetak menjadi 1 file PDF">📑 <span class="lbl">1 PDF</span></button>
       </span>
       <span class="hdr-sep"></span>
@@ -485,6 +493,7 @@
         <option value="matrix">▦ Matriks</option>
         <option value="daily">📱 Per Hari (HP)</option>
       </select>
+      <button type="button" class="secondary" onclick="exportGridPng()" title="Unduh jadwal kelas/guru yang sedang dipilih sebagai gambar PNG — siap dikirim ke grup WhatsApp">🖼️ PNG</button>
     </span>
     <span id="masterControls" style="display:none;">
       <select id="masterFilterTingkat" onchange="MASTER_SELECTED=null; render();"><option value="ALL">Semua Tingkat</option></select>
@@ -530,6 +539,7 @@
     <div id="viewContainer"></div>
   </main>
 
+  <div id="draftWatermark" aria-hidden="true"><span>DRAF</span><span>DRAF</span><span>DRAF</span><span>DRAF</span><span>DRAF</span><span>DRAF</span><span>DRAF</span><span>DRAF</span><span>DRAF</span></div>
   <div id="printBundle"></div>
   <div id="mdModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) mdCloseModal();"></div>
   <div id="profileModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeProfileModal();"></div>
@@ -537,6 +547,8 @@
   <div id="scenModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeScenModal();"></div>
   <div id="calModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeCalendarModal();"></div>
   <div id="bulkModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeMdBulkModal();"></div>
+  <div id="mdPasteModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeMdPasteModal();"></div>
+  <div id="archiveModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeArchiveModal();"></div>
   <div id="shareModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeShareModal();"></div>
   <div id="qsModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeQuickSetup();"></div>
   <div id="helpModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeHelpModal();"></div>
@@ -632,6 +644,38 @@
     let GEN_RUNNING = false; // guard agar generate tidak berjalan ganda
 
     document.getElementById("nipInput").value = localStorage.getItem("asc_nip_raw_v3") || DEFAULT_NIP_TEXT;
+
+    /* ---- 📋 Deteksi paste tabel dari Excel (kolom tab/koma/titik-koma → format " | ") ---- */
+    function splitPastedRow(line) {
+      if (line.includes("|")) return line.split("|").map(c => c.trim());
+      if (line.includes("\t")) return line.split("\t").map(c => c.trim()).filter((c, i, a) => c !== "" || i < a.length - 1);
+      if (line.includes(";")) return line.split(";").map(c => c.trim());
+      const cols = line.split(",");
+      if (cols.length >= 2 && cols.slice(1).join("").replace(/\D/g, "").length >= 6) return cols.map(c => c.trim()); // kolom ke-2+ mengandung NIP/digit → pisah koma
+      return null; // satu kolom biasa / nama mengandung gelar koma — biarkan apa adanya
+    }
+    function convertPastedTableText(text) {
+      const lines = text.split(/\r?\n/); let converted = 0;
+      const out = lines.map(line => {
+        if (!line.trim()) return line;
+        const cols = splitPastedRow(line);
+        if (!cols || cols.length < 2) return line;
+        converted++;
+        return cols.filter((c, i) => c !== "" || i < 1).join(" | ");
+      });
+      return { text: out.join("\n"), converted };
+    }
+    document.getElementById("nipInput").addEventListener("paste", (e) => {
+      const txt = (e.clipboardData || window.clipboardData)?.getData("text");
+      if (!txt || txt.includes("|")) return;
+      const { text, converted } = convertPastedTableText(txt);
+      if (!converted) return;
+      e.preventDefault();
+      const el = e.target, at = el.selectionStart ?? el.value.length;
+      el.value = el.value.slice(0, at) + text + el.value.slice(el.selectionEnd ?? at);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      showToast(`📋 ${converted} baris tabel Excel dikonversi ke format "Nama | NIP | Tugas | Jam".`, "ok");
+    });
 
     function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
     function showToast(msg, type = "ok") {
@@ -3166,6 +3210,43 @@
       modal.style.display = "flex";
     }
     function closeMdBulkModal() { const m = document.getElementById("bulkModal"); if (m) { m.style.display = "none"; m.innerHTML = ""; } }
+    /* ---- 📋 Impor Tempel: daftar dari Excel → entitas Master Data ---- */
+    function mdOpenPasteModal() {
+      if (MD_TAB === "lesson") return;
+      const modal = document.getElementById("mdPasteModal"), meta = MD_META[MD_TAB];
+      modal.innerHTML = `<div class="md-modal" style="max-width:560px;">
+        <h3>📋 Impor ${esc(meta.label)} — Tempel dari Excel</h3>
+        <div class="muted" style="font-size:11.5px;line-height:1.5;">Tempel (Ctrl+V) daftar dari Excel/spreadsheet di bawah — <strong>1 baris = 1 ${esc(meta.label.toLowerCase())}</strong>. Kolom ke-1 = Nama, kolom ke-2 (opsional) = Kode singkat. Pemisah kolom otomatis dikenali: <strong>Tab, titik-koma (;), atau koma</strong> (bila kolom lain berisi angka). Baris kembar otomatis dilewati.</div>
+        <textarea id="mdPasteInput" style="width:100%;min-height:170px;margin-top:10px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5;" placeholder="${esc("Budi Santoso, S.Pd\tBS\nSiti Aminah\tSA\n… (tempel langsung dari Excel)")}"></textarea>
+        <div class="md-modal-foot" style="margin-top:10px;">
+          <button type="button" class="secondary" onclick="closeMdPasteModal()">Batal</button>
+          <button type="button" class="print-btn" onclick="mdImportPastedEntries()">➕ Tambahkan ${esc(meta.label)}</button>
+        </div>
+      </div>`;
+      const ta = modal.querySelector("#mdPasteInput");
+      setTimeout(() => ta?.focus(), 80);
+      modal.style.display = "flex";
+    }
+    function closeMdPasteModal() { const m = document.getElementById("mdPasteModal"); if (m) { m.style.display = "none"; m.innerHTML = ""; } }
+    function mdImportPastedEntries() {
+      if (MD_TAB === "lesson") return;
+      const d = ensureDataInitialized(), meta = MD_META[MD_TAB], dict = d[meta.dict];
+      const raw = document.getElementById("mdPasteInput")?.value || "";
+      let made = 0, skipped = 0;
+      raw.split(/\r?\n/).forEach(line => {
+        if (!line.trim()) return;
+        const cols = splitPastedRow(line) || [line.trim()];
+        const name = (cols[0] || "").trim(); if (!name) return;
+        if (Object.values(dict).some(x => (x.name || "").toLowerCase() === name.toLowerCase())) { skipped++; return; }
+        const short = (cols[1] || "").trim() || undefined;
+        const nid = mdNextId(dict, meta.prefix);
+        dict[nid] = { id: nid, name, short: short || name };
+        made++;
+      });
+      invalidateCache(); syncTingkatDropdowns(); populateEntitySelect(); populateCardsEntitySelect(); render();
+      closeMdPasteModal();
+      showToast(`📋 ${made} ${meta.label.toLowerCase()} ditambahkan${skipped ? `, ${skipped} dilewati (sudah ada)` : ""}.`, made || skipped ? "ok" : "warn");
+    }
     function mdBulkCreateClasses() {
       const d = ensureDataInitialized();
       const prefix = (document.getElementById("bulkClsPrefix")?.value || "").trim() || "X";
@@ -3334,6 +3415,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="print-btn" onclick="mdOpenModal('add')">➕ Tambah ${MD_META[MD_TAB].label}</button>
               ${(MD_TAB==="class"||MD_TAB==="classroom")?`<button type="button" class="secondary" onclick="mdOpenBulkModal()" title="Buat banyak kelas/ruang sekaligus (mis. X 1–X 8)">🧩 Buat Massal</button>`:""}
+              ${MD_TAB!=="lesson"?`<button type="button" class="secondary" onclick="mdOpenPasteModal()" title="Tempel daftar dari Excel/spreadsheet — kolom Nama (dan opsional Kode) per baris, dipisah tab/koma">📋 Impor Tempel</button>`:""}
               ${MD_TAB==="teacher"?`<button type="button" class="secondary" onclick="mdImportTeachersFromNip()">📥 Impor Guru dr NIP</button>`:""}
             </div>
           </div>
@@ -3530,6 +3612,8 @@
       } catch {}
       const gl = localStorage.getItem("asc_grid_layout_v1"); if (gl && document.getElementById("gridLayout")) document.getElementById("gridLayout").value = gl;
       if (localStorage.getItem("asc_ui_theme_v1")==="light") { document.body.classList.add("theme-light"); const tb=document.getElementById("themeBtn"); if(tb)tb.textContent="🌙"; }
+      if (localStorage.getItem("asc_draft_mark_v1")==="1") document.body.classList.add("draft-mark");
+      updateDraftMarkBtn();
       restoreWorkingData(); updateHeaderSchoolBadge(); syncTingkatDropdowns();
       updateBackupBadge();
       let lastBk = null; try { lastBk = new Date(localStorage.getItem("asc_last_backup_v1") || ""); } catch {}
@@ -3620,6 +3704,95 @@
         html += `</div>`;
       });
       return html + `</div>`;
+    }
+
+    /* ---- 🖼️ Ekspor Jadwal Grid sebagai PNG (canvas) — siap kirim ke grup WA ---- */
+    function exportGridPng() {
+      if (!DATA) return alert("Belum ada data jadwal.");
+      const d = DATA, mode = document.getElementById("modeSelect")?.value || "class", entId = document.getElementById("entitySelect")?.value;
+      const ent = mode === "class" ? d.classes[entId] : d.teachers[entId];
+      if (!ent) return alert("Pilih kelas/guru terlebih dahulu di dropdown Jadwal Grid.");
+      const sp = getSchoolProfile(), st = getSkState(), wMap = getWaktuMap();
+      const days = d.days.length ? d.days : getSchoolDays();
+      const periods = (d.periods.length ? d.periods : buildDefaultPeriods()).slice();
+      const cards = d.cards.filter(c => (mode === "class" ? c.classIds.includes(ent.id) : c.teacherIds.includes(ent.id)));
+      const bInfo = getBlockedSlotSet(days);
+
+      const S = 2; // skala 2× agar teks tajam
+      const colJam = 64 * S, colWaktu = 96 * S, colDay = 168 * S, padX = 14 * S, rowH = 62 * S, hdrH = 48 * S, titleH = 92 * S;
+      const W = colJam + colWaktu + days.length * colDay;
+      const H = titleH + hdrH + periods.length * rowH;
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const x = cv.getContext("2d");
+      x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+      const grid = "#cbd5e1", txt = "#0f172a", mut = "#475569", hdrBg = "#e2e8f0";
+
+      x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillStyle = txt; x.font = `700 ${15 * S}px Arial, sans-serif`;
+      x.fillText(mode === "class" ? "JADWAL PELAJARAN KELAS" : "JADWAL MENGAJAR GURU", W / 2, 26 * S);
+      x.font = `700 ${13 * S}px Arial, sans-serif`; x.fillText(ent.name, W / 2, 48 * S);
+      x.font = `${10.5 * S}px Arial, sans-serif`; x.fillStyle = mut;
+      x.fillText(`${sp.namaSekolah} • Semester ${st.semesterJenis} ${st.tahunAjaran}`, W / 2, 68 * S);
+      x.font = `${9.5 * S}px Arial, sans-serif`;
+      x.fillText(`SiJadwal Sekolah • dicetak ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}`, W / 2, 84 * S);
+
+      const dayX = (i) => colJam + colWaktu + i * colDay;
+      x.fillStyle = hdrBg;
+      x.fillRect(0, titleH, colJam + colWaktu, hdrH);
+      days.forEach((_, i) => x.fillRect(dayX(i), titleH, colDay - 1 * S, hdrH));
+      x.fillStyle = txt; x.font = `700 ${12 * S}px Arial, sans-serif`;
+      x.fillText("Jam", colJam / 2, titleH + hdrH / 2);
+      x.fillText("Waktu", colJam + colWaktu / 2, titleH + hdrH / 2);
+      days.forEach((dy, i) => x.fillText(dy.name, dayX(i) + colDay / 2, titleH + hdrH / 2));
+
+      periods.forEach((p, pi) => {
+        const pk = Number(p.num ?? p.period ?? p.id ?? (pi + 1)), y0 = titleH + hdrH + pi * rowH;
+        x.fillStyle = pi % 2 ? "#f8fafc" : "#ffffff"; x.fillRect(0, y0, W, rowH);
+        x.font = `700 ${12 * S}px Arial, sans-serif`; x.fillStyle = txt;
+        x.fillText(String(p.name || pk), colJam / 2, y0 + rowH / 2);
+        x.font = `${9.5 * S}px Arial, sans-serif`; x.fillStyle = mut;
+        x.fillText(getPeriodWaktu(p, pk) || "", colJam + colWaktu / 2, y0 + rowH / 2);
+        days.forEach((_, di) => {
+          const cx = dayX(di), cc = cards.filter(c => c.dayIndex === di && c.periodIndex === pk);
+          x.strokeStyle = grid; x.lineWidth = 1;
+          x.strokeRect(cx + .5, y0 + .5, colDay - 1 * S, rowH);
+          if (!cc.length) {
+            let lbl = null;
+            if (mode === "class") { const act = getSlotActivityLabel(di, pk, ent); if (act) lbl = "🎯 " + act; }
+            if (!lbl && bInfo.showLabel && bInfo.set.has(`${di}|${pk}`)) lbl = bInfo.label;
+            if (lbl) { x.fillStyle = "#fef3c7"; x.fillRect(cx + 1, y0 + 1, colDay - 2 * S, rowH - 2 * S); x.fillStyle = "#92400e"; x.font = `${9.5 * S}px Arial, sans-serif`; x.fillText(lbl, cx + colDay / 2, y0 + rowH / 2); }
+            return;
+          }
+          const cy = y0 + rowH / 2, mid = (cc.length + 1) / 2;
+          cc.forEach((c, i) => {
+            const off = (i + 1 - mid) * 24 * S;
+            x.save(); x.beginPath(); x.rect(cx + 2 * S, y0 + 2 * S, colDay - 4 * S, rowH - 4 * S); x.clip();
+            x.fillStyle = txt; x.font = `700 ${11.5 * S}px Arial, sans-serif`;
+            x.fillText(d.subjects[c.subjectId]?.short || d.subjects[c.subjectId]?.name || c.subjectId, cx + colDay / 2, cy + off - 8 * S);
+            x.fillStyle = mut; x.font = `${9 * S}px Arial, sans-serif`;
+            const info = mode === "class"
+              ? `${c.teacherIds.map(t => d.teachers[t]?.short || t).join("/")}${c.roomIds.length ? " • " + c.roomIds.map(r => d.classrooms[r]?.short || r).join("/") : ""}`
+              : `${c.classIds.map(k => d.classes[k]?.short || k).join("/")}${c.roomIds.length ? " • " + c.roomIds.map(r => d.classrooms[r]?.short || r).join("/") : ""}`;
+            x.fillText(info, cx + colDay / 2, cy + off + 7 * S);
+            x.restore();
+          });
+        });
+      });
+      x.strokeStyle = grid; x.strokeRect(.5, titleH + .5, W - 1, H - titleH - 1);
+      if (document.body.classList.contains("draft-mark")) {
+        x.save(); x.globalAlpha = .14; x.fillStyle = "#dc2626"; x.font = `900 ${40 * S}px Arial, sans-serif`; x.textAlign = "center";
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+          x.save(); x.translate((c + .5) * W / 3, titleH + hdrH + (r + .5) * periods.length * rowH / 3); x.rotate(-.49); x.fillText("DRAF", 0, 0); x.restore();
+        }
+        x.restore();
+      }
+
+      const now = new Date(), pad = (n) => String(n).padStart(2, "0");
+      const tgl = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`, jam = `${pad(now.getHours())}-${pad(now.getMinutes())}`;
+      cv.toBlob((blob) => {
+        downloadBlob(blob, sanitizeFileName(`Jadwal_${ent.name}_${tgl}_${jam}`) + ".png");
+        showToast(`🖼️ PNG ${ent.name} diunduh (${days.length} hari × ${periods.length} jam) — siap dikirim ke grup WA.`, "ok");
+      }, "image/png");
     }
 
     function renderLoad(d, rows) {
@@ -4172,10 +4345,10 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
             `${btn("Buka 🧩 Master Jadwal", "()=>switchTab('master')", "print-btn")} ${btn("🩺 Perbaiki Otomatis", "autoRepairSchedule", "warn-btn")}`)}
           ${step("hp-hasil", "👁", "📅", "Lihat Hasil & Bagikan",
             li([
-              `<strong>📅 Jadwal Grid</strong>: per kelas/guru; pilih <strong>▦ Matriks</strong> atau <strong>📱 Per Hari</strong> (ramah HP).`,
+              `<strong>📅 Jadwal Grid</strong>: per kelas/guru; pilih <strong>▦ Matriks</strong> atau <strong>📱 Per Hari</strong> (ramah HP); tombol <strong>🖼️ PNG</strong> mengunduh jadwal yang dipilih sebagai gambar — praktis untuk grup WA.`,
               `<strong>🪪 Kartu Jadwal</strong>: kartu siap cetak per guru/kelas.`,
               `<strong>📤 Bagikan</strong> (header): 🌐 HTML interaktif 1 file (kirim via WA, guru buka di HP — ada mode terang/gelap), 📝 SK versi Word (.doc) untuk diedit TU, 📆 kalender .ics untuk HP guru (berulang mingguan + mengikuti hari libur kalender).`,
-              `Cetak: 🖨️ per halaman, atau <strong>📑 1 PDF</strong> — tekan tombolnya, centang dokumen yang mau digabung (SK + Tugas + Konversi, dll.), lalu tekan <strong>🖨️ Cetak</strong>.`
+              `Cetak: 🖨️ per halaman, atau <strong>📑 1 PDF</strong> — tekan tombolnya, centang dokumen yang mau digabung (SK + Tugas + Konversi, dll.), lalu tekan <strong>🖨️ Cetak</strong>. Tombol <strong>📝 DRAF</strong> (toolbar) menampilkan watermark "DRAF" pada semua hasil cetak/PDF/PNG saat review — matikan saat dokumen final.`
             ]),
             `${btn("Buka 📅 Jadwal Grid", "()=>switchTab('grid')", "print-btn")} ${btn("📤 Bagikan", "openShareModal")}`)}
           ${step("hp-laporan", "📊", "", "Laporan & Dokumen",
@@ -4190,9 +4363,10 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
             li([
               `Semua data tersimpan otomatis di browser komputer ini (offline).`,
               `<strong>💾 Backup DB</strong> → satu file JSON berisi semua (data, jadwal, waktu kosong, kegiatan, NIP, SK, kalender).`,
-              `<strong>📥 Restore DB</strong> → muat ulang di komputer mana pun; kirim filenya juga untuk berpindah perangkat atau serah terima operator.`
+              `<strong>📥 Restore DB</strong> → muat ulang di komputer mana pun; kirim filenya juga untuk berpindah perangkat atau serah terima operator.`,
+              `<strong>🗄️ Arsip</strong> (header) → simpan snapshot per semester (<em>2026/2027 Ganjil</em>, dst.) — pindah semester tanpa kehilangan jadwal &amp; lampiran SK lama; muat arsip = seluruh data diganti.`
             ]),
-            btn("💾 Backup Sekarang", "exportFullBackupJSON", "print-btn"))}
+            `${btn("💾 Backup Sekarang", "exportFullBackupJSON", "print-btn")} ${btn("🗄️ Buka Arsip", "openArchiveModal")}`)}
           ${step("hp-pintasan", "⌨️", "", "Pintasan Papan Tuts",
             `<table style="width:100%;border-collapse:collapse;font-size:12px;">
               <tr><td style="padding:5px 8px;border:1px solid var(--border);width:160px;"><strong>Ctrl + Z</strong></td><td style="padding:5px 8px;border:1px solid var(--border);">Batalkan aksi terakhir (pindah kartu, generate, dst.)</td></tr>
@@ -4433,6 +4607,21 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
       downloadBlob(new Blob([ics], { type:"text/calendar;charset=utf-8" }), `Jadwal_${nm}.ics`);
       showToast(`📆 Kalender .ics diunduh (${tId ? "khusus guru terpilih" : "semua guru"}${cal?.end ? ", berulang s/d akhir semester" : ""}).`, "ok");
     }
+    /* ---- 📝 Watermark DRAF (toggle cetak) ---- */
+    function toggleDraftMark() {
+      const on = !document.body.classList.contains("draft-mark");
+      document.body.classList.toggle("draft-mark", on);
+      localStorage.setItem("asc_draft_mark_v1", on ? "1" : "0");
+      updateDraftMarkBtn();
+      showToast(on ? "📝 Watermark DRAF AKTIF — semua hasil cetak/PDF akan bertanda DRAF." : "Watermark DRAF dimatikan — hasil cetak sudah bersih/final.", on ? "warn" : "ok");
+    }
+    function updateDraftMarkBtn() {
+      const b = document.getElementById("draftMarkBtn"), on = document.body.classList.contains("draft-mark");
+      if (!b) return;
+      b.classList.toggle("warn-btn", on); b.classList.toggle("secondary", !on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.title = on ? "Watermark DRAF sedang AKTIF — klik untuk mematikan saat dokumen final" : "Tampilkan watermark DRAF pada semua dokumen yang dicetak/di-PDF-kan — matikan saat dokumen final";
+    }
 function updateBackupBadge() {
       const badge = document.getElementById("backupAgeBadge"), btn = document.getElementById("btnBackupDb");
       let last = null; try { last = new Date(localStorage.getItem("asc_last_backup_v1") || ""); } catch {}
@@ -4485,6 +4674,84 @@ function exportFullBackupJSON() {
         input.value = "";
       }
     }
+
+    /* ---------------- 🗄️ ARSIP MULTI-SEMESTER (snapshot per tahun pelajaran) ---------------- */
+    function getArchives() {
+      try { const a = JSON.parse(localStorage.getItem("asc_archives_v1") || "[]"); return Array.isArray(a) ? a : []; } catch { return []; }
+    }
+    function saveArchives(list) { localStorage.setItem("asc_archives_v1", JSON.stringify(list)); }
+    function archiveSnapshotStorage() {
+      const storage = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("asc_") && k !== "asc_archives_v1" && k !== "asc_last_backup_v1") storage[k] = localStorage.getItem(k);
+      }
+      return storage;
+    }
+    function saveCurrentArchive() {
+      const st = getSkState();
+      const modal = document.getElementById("archiveModal");
+      const label = (modal.querySelector("#archLabel")?.value || "").trim() || `${st.tahunAjaran} ${st.semesterJenis}`;
+      const list = getArchives();
+      let finalLabel = label, n = 2;
+      while (list.some(a => a.label === finalLabel)) finalLabel = `${label} (${n++})`;
+      saveWorkingData();
+      try {
+        const storage = archiveSnapshotStorage();
+        let counts = { kelas: 0, guru: 0, kartu: 0 };
+        try {
+          const wd = JSON.parse(storage["asc_working_data_v1"] || "{}").data || {};
+          counts = { kelas: Object.keys(wd.classes || {}).length, guru: Object.keys(wd.teachers || {}).length, kartu: (wd.cards || []).length };
+        } catch {}
+        list.push({ id: "ar_" + Date.now(), label: finalLabel, createdAt: new Date().toISOString(), counts, storage });
+        saveArchives(list);
+        openArchiveModal();
+        showToast(`🗄️ Arsip "${finalLabel}" disimpan (${counts.kelas} kelas • ${counts.guru} guru • ${counts.kartu} kartu).`, "ok");
+      } catch {
+        showToast("Gagal menyimpan arsip — penyimpanan browser penuh. Hapus arsip lama atau backup DB (.json) sebagai gantinya.", "warn");
+      }
+    }
+    function restoreArchive(id) {
+      const a = getArchives().find(x => x.id === id); if (!a) return;
+      if (!confirm(`Muat arsip "${a.label}"?\n\nSeluruh data saat ini (profil, master data, jadwal, NIP, SK, waktu kosong, dll.) akan DIGANTIKAN oleh isi arsip. Daftar arsip itu sendiri tetap tersimpan.`)) return;
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("asc_") && k !== "asc_archives_v1") localStorage.removeItem(k);
+      }
+      Object.entries(a.storage || {}).forEach(([k, v]) => { if (k.startsWith("asc_") && typeof v === "string") localStorage.setItem(k, v); });
+      location.reload();
+    }
+    function deleteArchive(id) {
+      const a = getArchives().find(x => x.id === id); if (!a) return;
+      if (!confirm(`Hapus arsip "${a.label}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+      saveArchives(getArchives().filter(x => x.id !== id));
+      openArchiveModal();
+      showToast("Arsip dihapus.", "warn");
+    }
+    function openArchiveModal() {
+      const modal = document.getElementById("archiveModal"), list = getArchives(), st = getSkState();
+      modal.innerHTML = `<div class="md-modal" style="max-width:640px;">
+        <h3>🗄️ Arsip Semester</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;border:1px dashed var(--border);border-radius:8px;padding:10px;">
+          <label class="md-field" style="margin:0;flex:1;min-width:200px;">Label arsip (semester aktif)<input type="text" id="archLabel" value="${esc(`${st.tahunAjaran} ${st.semesterJenis}`)}" /></label>
+          <button type="button" class="print-btn" onclick="saveCurrentArchive()" title="Bekukan seluruh data & jadwal saat ini di bawah label ini">💾 Simpan Arsip Sekarang</button>
+        </div>
+        <div class="muted" style="font-size:10.5px;margin-top:4px;">Arsip menyimpan snapshot seluruh data (profil, master data, jadwal, NIP, SK, waktu kosong) per semester — untuk pindah semester tanpa kehilangan jadwal & lampiran SK lama. Muat arsip = seluruh data saat ini diganti.</div>
+        <div style="margin-top:12px;max-height:44vh;overflow:auto;">${list.length ? list.map((a, i) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--border);border-radius:8px;padding:8px 10px;${i ? "margin-top:8px;" : ""}">
+            <div><strong>📁 ${esc(a.label)}</strong>
+              <div class="muted" style="font-size:10.5px;">${esc(new Date(a.createdAt).toLocaleString("id-ID"))} • ${a.counts?.kelas ?? "?"} kelas • ${a.counts?.guru ?? "?"} guru • ${a.counts?.kartu ?? "?"} kartu</div></div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="print-btn" style="padding:5px 10px;font-size:11px;" onclick="restoreArchive('${esc(a.id)}')">📥 Muat</button>
+              <button type="button" class="danger-btn" style="padding:5px 10px;font-size:11px;" onclick="deleteArchive('${esc(a.id)}')">🗑️</button>
+            </div>
+          </div>`).join("") : `<div class="muted" style="text-align:center;padding:18px;">Belum ada arsip. Simpan arsip pertama Anda untuk semester ini.</div>`}
+        </div>
+        <div class="md-modal-foot" style="margin-top:12px;"><button type="button" class="secondary" onclick="closeArchiveModal()">Tutup</button></div>
+      </div>`;
+      modal.style.display = "flex";
+    }
+    function closeArchiveModal() { const m = document.getElementById("archiveModal"); if (m) { m.style.display = "none"; m.innerHTML = ""; } }
     initPersistedInputs();
     updatePrintPageOrientation(activeTab, false);
     render();
