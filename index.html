@@ -55,6 +55,19 @@
     .step-card .step-no { margin: 0; flex-shrink: 0; width: 22px; height: 22px; font-size: 11px; background: var(--accent); color: #fff; }
     .step-card strong { display: block; font-size: 12.5px; }
     .step-card small { display: block; margin-top: 2px; color: var(--muted); font-size: 10.5px; line-height: 1.35; font-weight: 500; }
+    /* 📱 Tampilan Per Hari (HP) */
+    .grid-daily { max-width: 860px; margin: 0 auto; }
+    .gd-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 13px; }
+    .gd-day { background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+    .gd-day-hdr { padding: 8px 14px; font-weight: 800; font-size: 13px; background: var(--accent-soft); color: var(--text); }
+    .gd-row { display: flex; gap: 10px; align-items: center; padding: 7px 14px; border-top: 1px solid var(--border); }
+    .gd-row:first-of-type { border-top: none; }
+    .gd-row.gd-off { opacity: .55; }
+    .gd-jam { display: flex; flex-direction: column; min-width: 52px; font-weight: 800; font-size: 12px; color: var(--accent); }
+    .gd-jam small { font-weight: 500; font-size: 9px; color: var(--muted); white-space: nowrap; }
+    .gd-body { display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.3; }
+    .gd-sub { font-size: 10.5px; color: var(--muted); }
+    .gd-act { font-size: 11px; font-weight: 700; color: var(--warn); }
     main { padding: 14px 22px 36px; }
     .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 12px; margin-bottom: 14px; }
     .kpi { background: var(--card); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); box-shadow: var(--shadow); }
@@ -366,11 +379,13 @@
         <button type="button" class="secondary" onclick="openProfileModal()" title="Jenjang, identitas sekolah, hari, batas jam & waktu per jam (isi otomatis)">🏫 Profil &amp; Jam</button>
         <button type="button" class="secondary" onclick="togglePanel('nipPanel')" title="Daftar NIP & tugas tambahan guru">👥 NIP</button>
         <button type="button" class="secondary" onclick="togglePanel('auditPanel')" title="Audit daftar NIP: kosong, kembar, format janggal">🧾 Audit</button>
+        <button type="button" class="secondary" onclick="openCalendarModal()" title="Semester & hari libur → hitung minggu efektif otomatis di tab Analisis">📅 Kalender</button>
       </span>
       <span class="hdr-sep"></span>
       <span class="hdr-group" title="Ekspor & cetak">
         <button type="button" class="secondary" onclick="exportCSV()" title="Unduh tabel aktif sebagai CSV">⬇️ CSV</button>
         <button type="button" class="secondary" onclick="exportExcelHTML()" title="Unduh tabel aktif sebagai Excel (.xls)">⬇️ XLS</button>
+        <button type="button" class="secondary" onclick="openShareModal()" title="HTML interaktif untuk WA • SK versi Word • Kalender .ics untuk HP">📤 Bagikan</button>
         <select id="paperSizeSelect" title="Ukuran Kertas Cetak" onchange="savePaperSize(); updatePrintPageOrientation(activeTab);">
           <option value="A4">A4</option><option value="F4">F4</option>
         </select>
@@ -436,6 +451,7 @@
       <button class="tab" data-tab="tugas" onclick="switchTab('tugas')" title="Rekap Pembagian Tugas Mengajar per guru (Lampiran I)">📋 Tugas</button>
       <button class="tab" data-tab="sk" onclick="switchTab('sk')" title="Draf Surat Keputusan tugas mengajar otomatis">📜 SK</button>
       <button class="tab" data-tab="load" onclick="switchTab('load')" title="Beban JP per guru: rencana vs terjadwal">⚖️ Beban</button>
+      <button class="tab" data-tab="analysis" onclick="switchTab('analysis')" title="Ringkasan kualitas, beban & kepadatan jadwal — siap cetak untuk Kepala Sekolah">📈 Analisis</button>
       <button class="tab" data-tab="conflicts" id="tabBtnConflicts" onclick="switchTab('conflicts')" title="Deteksi bentrok guru/kelas/ruang & pelanggaran waktu kosong">⚠️ Bentrok</button>
     </span>
   </div>
@@ -446,6 +462,10 @@
         <option value="class">Tabel per Kelas</option><option value="teacher">Tabel per Guru</option>
       </select>
       <select id="entitySelect" onchange="render()"></select>
+      <select id="gridLayout" onchange="saveGridLayout(); render();" title="Tata letak Jadwal Grid — Per Hari cocok untuk layar HP">
+        <option value="matrix">▦ Matriks</option>
+        <option value="daily">📱 Per Hari (HP)</option>
+      </select>
     </span>
     <span id="masterControls" style="display:none;">
       <select id="masterFilterTingkat" onchange="MASTER_SELECTED=null; render();"><option value="ALL">Semua Tingkat</option></select>
@@ -494,6 +514,11 @@
   <div id="printBundle"></div>
   <div id="mdModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) mdCloseModal();"></div>
   <div id="profileModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeProfileModal();"></div>
+  <div id="tmplModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeTmplModal();"></div>
+  <div id="scenModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeScenModal();"></div>
+  <div id="calModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeCalendarModal();"></div>
+  <div id="bulkModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeMdBulkModal();"></div>
+  <div id="shareModal" class="md-modal-backdrop no-print" style="display:none;" onclick="if(event.target===this) closeShareModal();"></div>
   <div id="toastBox" class="toast-box no-print"></div>
 
   <script>
@@ -589,15 +614,40 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         dayLimits:"senin:10,selasa:10,rabu:12,kamis:12,jumat:6",
         waktuPerJam:{...DEFAULT_WAKTU},
         sampleLessons:`Ign. Sutriyana, S.Pd | Matematika | X TITL 1, X TITL 2 | 4 | 2+2 | R.01\nFajar Karyanto, S.Pd | Matematika | XI TITL 1, XI TITL 2 | 4 | 2+2 | R.02\nDaimurahman, S.H.I. | Pendidikan Agama Islam | X TITL 1, X TITL 2, XI TITL 1, XI TITL 2 | 3 | 3\nNanik Iramawati, S.Pd. | Bahasa Inggris | X TITL 1, X TITL 2, XI TITL 1, XI TITL 2 | 4 | 2+2\nDrajat Hariswanto, S.T. | Dasar-Dasar Program Keahlian | X TITL 1, X TITL 2 | 6 | 3+3 | Bengkel Listrik`
+      },
+      MI: {
+        jenjang:"MI", instansi1:"KEMENTERIAN AGAMA REPUBLIK INDONESIA", instansi2:"KANTOR KEMENTERIAN AGAMA KABUPATEN/KOTA ...",
+        namaSekolah:"MADRASAH IBTIDAIYAH NEGERI ...", levels:["1","2","3","4","5","6"],
+        days:["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],
+        dayLimits:"senin:7,selasa:7,rabu:7,kamis:7,jumat:4,sabtu:5",
+        waktuPerJam:{1:"07.00-07.35",2:"07.35-08.10",3:"08.10-08.45",4:"08.45-09.20",5:"09.35-10.10",6:"10.10-10.45",7:"10.45-11.20",8:"11.20-11.55",9:"12.15-12.50",10:"12.50-13.25",11:"13.25-14.00",12:"14.00-14.35"},
+        sampleLessons:`Wali Kelas 1 | Bahasa Indonesia | 1A | 6 | 2+2+2 | R.1A\nWali Kelas 1 | Matematika | 1A | 5 | 2+2+1 | R.1A\nGuru Al-Qur'an Hadits | Al-Qur'an Hadits | 1A, 2A | 3 | 3\nGuru Fikih | Fikih | 1A, 2A | 2 | 2\nGuru Bahasa Arab | Bahasa Arab | 1A, 2A | 2 | 2\nWali Kelas 2 | Bahasa Indonesia | 2A | 6 | 2+2+2 | R.2A\nWali Kelas 2 | Matematika | 2A | 5 | 2+2+1 | R.2A`
+      },
+      "MTs": {
+        jenjang:"MTs", instansi1:"KEMENTERIAN AGAMA REPUBLIK INDONESIA", instansi2:"KANTOR KEMENTERIAN AGAMA KABUPATEN/KOTA ...",
+        namaSekolah:"MADRASAH TSANAWIYAH NEGERI ...", levels:["VII","VIII","IX"],
+        days:["Senin","Selasa","Rabu","Kamis","Jumat"],
+        dayLimits:"senin:8,selasa:8,rabu:8,kamis:8,jumat:6",
+        waktuPerJam:{1:"07.00-07.40",2:"07.40-08.20",3:"08.20-09.00",4:"09.00-09.40",5:"10.00-10.40",6:"10.40-11.20",7:"11.20-12.00",8:"12.30-13.10",9:"13.10-13.50",10:"13.50-14.30",11:"14.30-15.10",12:"15.10-15.50"},
+        sampleLessons:`Siti Aminah, S.Pd | Bahasa Indonesia | VII A, VII B, VIII A | 6 | 3+3\nBudi Santoso, S.Pd | Matematika | VII A, VII B, VIII A | 5 | 3+2\nUstadz Ahmad Falak | Al-Qur'an Hadits | VII A, VII B, VIII A | 2 | 2\nUstadzah Fatimah Zahra | Bahasa Arab | VII A, VII B, VIII A | 2 | 2\nUstadz Abdul Karim | Fikih | VII A, VII B, VIII A | 2 | 2\nRina Kartika, S.Pd | Bahasa Inggris | VII A, VII B, VIII A | 4 | 2+2`
+      },
+      MA: {
+        jenjang:"MA", instansi1:"KEMENTERIAN AGAMA REPUBLIK INDONESIA", instansi2:"KANTOR KEMENTERIAN AGAMA PROVINSI ...",
+        namaSekolah:"MADRASAH ALIYAH NEGERI ...", levels:["X","XI","XII"],
+        days:["Senin","Selasa","Rabu","Kamis","Jumat"],
+        dayLimits:"senin:10,selasa:10,rabu:10,kamis:10,jumat:6",
+        waktuPerJam:{...DEFAULT_WAKTU},
+        sampleLessons:`Drs. Hendro | Matematika | X 1, X 2, XI IPA 1 | 4 | 2+2\nRatna Sari, S.Pd | Bahasa Indonesia | X 1, X 2, XI IPA 1 | 4 | 2+2\nUstadz Zainal Abidin | Al-Qur'an Hadits | X 1, X 2, XI IPA 1 | 2 | 2\nUstadzah Nur Hidayah | Bahasa Arab | X 1, X 2, XI IPA 1 | 2 | 2\nFitri Handayani, S.Si | Fisika | X 1, X 2, XI IPA 1 | 3 | 3 | Lab Fisika\nEko Prasetyo, S.Pd | PJOK | X 1, X 2, XI IPA 1 | 2 | 2 | Lapangan`
       }
     };
+    const JENJANG_OPTIONS = ["SD","MI","SMP","MTs","SMA","MA","SMK"];
 
     let DATA = null, activeTab = "grid", debounceTimer = null;
     let CACHE = { conflicts: null, teacherLoad: null, tugasKey: "", tugasData: null };
     let NIP_INDEX = buildNipIndex(localStorage.getItem("asc_nip_raw_v3") || DEFAULT_NIP_TEXT);
     let LAST_GEN_REPORT = null, MASTER_SELECTED = null, UNPLACED_PATTERNS = {};
     const ORIGINAL_DOC_TITLE = document.title;
-    let LOCKS = loadLocks(), TIME_OFF = loadTimeOff();
+    let LOCKS = loadLocks(), TIME_OFF = loadTimeOff(), SLOT_PREF = loadSlotPrefs();
     let TIME_OFF_MODE = "teacher", TIME_OFF_SELECTED = null, TIME_OFF_CLIPBOARD = null;
     let TIME_OFF_DRAG = { active: false, targetBlocked: true, moved: false };
     let MD_TAB = "subject", MD_SELECTED = null, MD_LESSON_FILTER = null;
@@ -672,7 +722,8 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       const roman = s.match(/^(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)(?:\b|[-_\s0-9])/);
       if (roman) {
         const map = { I:"1", II:"2", III:"3", IV:"4", V:"5", VI:"6" };
-        return (getSchoolProfile().jenjang === "SD" && map[roman[1]]) ? map[roman[1]] : roman[1];
+        const j = getSchoolProfile().jenjang;
+        return ((j === "SD" || j === "MI") && map[roman[1]]) ? map[roman[1]] : roman[1];
       }
       const num = s.match(/^(?:KELAS\s*)?(12|11|10|[1-9])(?:\b|[A-Z\-_\s])/);
       if (num) return ({ "7":"VII", "8":"VIII", "9":"IX", "10":"X", "11":"XI", "12":"XII" })[num[1]] || num[1];
@@ -690,7 +741,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
       });
     }
-    const AUTOFILL_JAM_DEFAULTS = { SD:{dur:35,b1:[4,15],b2:[8,20]}, SMP:{dur:40,b1:[4,20],b2:[7,30]}, SMA:{dur:45,b1:[4,15],b2:[7,15]}, SMK:{dur:45,b1:[4,15],b2:[7,15]} };
+    const AUTOFILL_JAM_DEFAULTS = { SD:{dur:35,b1:[4,15],b2:[8,20]}, MI:{dur:35,b1:[4,15],b2:[8,20]}, SMP:{dur:40,b1:[4,20],b2:[7,30]}, "MTs":{dur:40,b1:[4,20],b2:[7,30]}, SMA:{dur:45,b1:[4,15],b2:[7,15]}, MA:{dur:45,b1:[4,15],b2:[7,15]}, SMK:{dur:45,b1:[4,15],b2:[7,15]} };
     function openProfileModal() {
       const sp = getSchoolProfile(), modal = document.getElementById("profileModal");
       const timeRows = Array.from({ length: 12 }, (_, i) => {
@@ -713,9 +764,9 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         <div class="muted" style="font-size:10.5px;margin-top:4px;">Semua jam 1–12 terisi dari jam mulai + durasi per jam + 2 jeda istirahat (angka 0 = tanpa istirahat). Contoh: mulai 07.00, 45 mnt, istirahat 15 mnt setelah jam 4 &amp; 7. Klik <strong>Simpan Profil</strong> untuk menyimpan.</div>`;
       modal.innerHTML = `<div class="md-modal" style="max-width:680px;"><form onsubmit="saveProfileModal(event)">
         <h3>🏫 Pengaturan Jenjang &amp; Profil Sekolah</h3>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center;"><span class="muted">Preset Jenjang:</span>${["SD","SMP","SMA","SMK"].map(j => `<button type="button" class="secondary" onclick="applyProfilePresetInModal('${j}')">${j}</button>`).join("")}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center;"><span class="muted">Preset Jenjang (termasuk Madrasah 🕌):</span>${JENJANG_OPTIONS.map(j => `<button type="button" class="secondary" onclick="applyProfilePresetInModal('${j}')">${j}</button>`).join("")}</div>
         <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;">
-          <label class="md-field">Jenjang<select id="prof_jenjang" onchange="setAutoFillDefaultsFromJenjang()">${["SD","SMP","SMA","SMK"].map(j => `<option value="${j}"${sp.jenjang===j?" selected":""}>${j}</option>`).join("")}</select></label>
+          <label class="md-field">Jenjang<select id="prof_jenjang" onchange="setAutoFillDefaultsFromJenjang()">${JENJANG_OPTIONS.map(j => `<option value="${j}"${sp.jenjang===j?" selected":""}>${j}</option>`).join("")}</select></label>
           <label class="md-field">Nama Sekolah<input type="text" id="prof_namaSekolah" required value="${esc(sp.namaSekolah)}" /></label>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -850,8 +901,11 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         </div>
         <div class="onboard-grid">
           ${[["SD","🎒","Sekolah Dasar","Kelas 1–6, durasi 35 menit/JP, 5 atau 6 hari belajar."],
+             ["MI","🕌","Madrasah Ibtidaiyah","Setara SD di bawah Kemenag, plus mapel keagamaan."],
              ["SMP","📘","Sekolah Menengah Pertama","Kelas VII–IX, durasi 40 menit/JP."],
+             ["MTs","🕌","Madrasah Tsanawiyah","Setara SMP di bawah Kemenag, plus mapel keagamaan."],
              ["SMA","🎓","Sekolah Menengah Atas","Kelas X–XII, durasi 45 menit/JP."],
+             ["MA","🕌","Madrasah Aliyah","Setara SMA di bawah Kemenag, plus mapel keagamaan."],
              ["SMK","🛠️","Sekolah Menengah Kejuruan","Kelas X–XII, durasi 45 menit/JP, teori & bengkel."]].map(([j,ico,t,d]) => `
             <div class="onboard-card"><div><h4>${ico} Jenjang ${j}</h4><div style="font-size:12px;font-weight:600;margin-top:2px;">${t}</div><p class="muted" style="margin:6px 0 0;line-height:1.4;">${d}</p></div>
             <button type="button" class="secondary" onclick="loadSampleByJenjang('${j}')">⚡ Pakai &amp; Buat Contoh ${j}</button></div>`).join("")}
@@ -886,12 +940,18 @@ Muhammad Hudyatama Anshari, S.Pd |`;
     }
     function getEntityBlockedSet(type, entity) {
       const key = typeof entity === "string" ? entity : getEntityTimeOffKey(type, entity);
-      return new Set((TIME_OFF[type] && TIME_OFF[type][key]) || []);
+      const set = new Set((TIME_OFF[type] && TIME_OFF[type][key]) || []);
+      if (type === "class" && typeof entity !== "string" && ACTIVITIES.length) activitySlotsForClass(entity).forEach(s => set.add(s));
+      return set;
     }
     function isEntitySlotBlocked(type, entity, dIdx, pKey) {
       const key = typeof entity === "string" ? entity : getEntityTimeOffKey(type, entity);
       const arr = TIME_OFF[type]?.[key];
-      return !!(arr && arr.includes(`${dIdx}|${pKey}`));
+      if (arr && arr.includes(`${dIdx}|${pKey}`)) return true;
+      if (type === "class" && typeof entity !== "string" && ACTIVITIES.length) {
+        return ACTIVITIES.some(a => a.dayIndex === dIdx && pKey >= a.p1 && pKey <= a.p2 && activityMatchesClass(a, entity));
+      }
+      return false;
     }
     function setEntitySlotBlocked(type, key, dIdx, pKey, blocked) {
       if (!key) return;
@@ -905,6 +965,35 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         sCount: Object.values(TIME_OFF.subject || {}).filter(a => a && a.length).length,
         cCount: Object.values(TIME_OFF.class || {}).filter(a => a && a.length).length
       };
+    }
+    /* ---- ⭐ Preferensi Jam Mapel (soft constraint — tidak memblokir) ---- */
+    function loadSlotPrefs() {
+      try { const r = JSON.parse(localStorage.getItem("asc_slot_pref_v1") || "{}"); return (r && typeof r === "object") ? r : {}; }
+      catch { return {}; }
+    }
+    function saveSlotPrefs() { localStorage.setItem("asc_slot_pref_v1", JSON.stringify(SLOT_PREF)); invalidateCache(); }
+    function setSubjectPref(sObj, p1, p2) {
+      const k = getEntityTimeOffKey("subject", sObj);
+      if (!p1 || !p2) delete SLOT_PREF[k];
+      else SLOT_PREF[k] = { p1: Math.min(p1, p2), p2: Math.max(p1, p2) };
+      saveSlotPrefs();
+    }
+    function saveSubjectPrefFromEditor() {
+      if (!TIME_OFF_SELECTED) return;
+      const ctx = getTimeOffContext();
+      const obj = ctx.subjects.find(s => getEntityTimeOffKey("subject", s) === TIME_OFF_SELECTED);
+      if (!obj) return;
+      const p1 = Number(document.getElementById("prefP1")?.value || 1), p2 = Number(document.getElementById("prefP2")?.value || p1);
+      setSubjectPref(obj, p1, p2); render();
+      showToast(`⭐ ${obj.name}: disukai jam ${Math.min(p1,p2)}–${Math.max(p1,p2)} (preferensi lunak — tetap bisa di jam lain bila terpaksa).`, "ok");
+    }
+    function clearSubjectPrefEditor() {
+      if (!TIME_OFF_SELECTED) return;
+      const ctx = getTimeOffContext();
+      const obj = ctx.subjects.find(s => getEntityTimeOffKey("subject", s) === TIME_OFF_SELECTED);
+      if (!obj) return;
+      setSubjectPref(obj, null, null); render();
+      showToast(`Preferensi ${obj.name} dihapus.`, "ok");
     }
     function getTimeOffContext() {
       const days = DATA?.days?.length ? DATA.days : getSchoolDays();
@@ -1035,6 +1124,62 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       const old = countClassSlotViolations(ctx.classes.map(t => t.id), dIdx, 1, 1);
       showToast(`🚩 Upacara: ${ctx.days[dIdx].name} jam 1 diblokir untuk ${ctx.classes.length} kelas${old ? ` • ⚠️ ${old} kartu lama terdampak — Generate ulang` : ""}`, old ? "warn" : "ok");
     }
+
+    /* ---- 🎯 Kegiatan berlabel (P5 / Ekstrakurikuler / Asesmen) per tingkat ---- */
+    let ACTIVITIES = loadActivities();
+    function loadActivities() {
+      try { const r = JSON.parse(localStorage.getItem("asc_activities_v1") || "[]"); return Array.isArray(r) ? r.filter(a => a && Number.isFinite(a.dayIndex)) : []; }
+      catch { return []; }
+    }
+    function saveActivities() { localStorage.setItem("asc_activities_v1", JSON.stringify(ACTIVITIES)); invalidateCache(); }
+    function activityMatchesClass(a, cls) {
+      if (!cls) return a.tingkat === "ALL";
+      if (a.tingkat === "ALL") return true;
+      if (Array.isArray(a.classes) && a.classes.includes(cls.id)) return true;
+      return getTingkat(cls.name || "") === a.tingkat;
+    }
+    function activitySlotsForClass(cls) {
+      const set = new Set();
+      ACTIVITIES.forEach(a => { if (activityMatchesClass(a, cls)) for (let p = a.p1; p <= a.p2; p++) set.add(`${a.dayIndex}|${p}`); });
+      return set;
+    }
+    function getSlotActivityLabel(dIdx, pKey, cls) {
+      const hits = ACTIVITIES.filter(a => a.dayIndex === dIdx && pKey >= a.p1 && pKey <= a.p2 && activityMatchesClass(a, cls));
+      return hits.length ? hits.map(h => h.label).join(" / ") : null;
+    }
+    function addActivity() {
+      const dIdx = Number(document.getElementById("actDay")?.value || 0);
+      const pA = Number(document.getElementById("actP1")?.value || 1), pB = Number(document.getElementById("actP2")?.value || pA);
+      const tk = document.getElementById("actTingkat")?.value || "ALL";
+      const label = (document.getElementById("actLabel")?.value || "").trim() || "P5";
+      const p1 = Math.min(pA, pB), p2 = Math.max(pA, pB);
+      ACTIVITIES.push({ id: Date.now(), label, dayIndex: dIdx, p1, p2, tingkat: tk });
+      saveActivities(); render();
+      const targets = getClassTimeOffTargets(tk), old = targets.length ? countClassSlotViolations(targets.map(t => t.id), dIdx, p1, p2) : 0;
+      const days = getTimeOffContext().days;
+      showToast(`🎯 "${label}" ditambahkan: ${days[dIdx]?.name || "Hari"} jam ${p1}${p2 !== p1 ? "–" + p2 : ""} • ${tk === "ALL" ? "semua kelas" : "Kelas " + tk}${old ? ` • ⚠️ ${old} kartu lama terdampak — Generate ulang` : ""}`, old ? "warn" : "ok");
+    }
+    function deleteActivity(i) {
+      const a = ACTIVITIES[i]; if (!a) return;
+      ACTIVITIES.splice(i, 1); saveActivities(); render();
+      showToast(`Kegiatan "${a.label}" dihapus.`, "ok");
+    }
+    /* ---- 🌅🌙 Terapkan Shift Pagi–Sore: dua grid waktu terpisah per tingkat ---- */
+    function applyShiftBlocks() {
+      const pagiTk = document.getElementById("shPagi")?.value || "ALL";
+      const soreTk = document.getElementById("shSore")?.value || "ALL";
+      const split = Math.max(1, Number(document.getElementById("shSplit")?.value) || 6);
+      if (pagiTk === "ALL" || soreTk === "ALL" || pagiTk === soreTk) return alert("Pilih dua tingkat yang berbeda & spesifik untuk Shift (mis. VII pagi, VIII sore).");
+      const pagi = getClassTimeOffTargets(pagiTk), sore = getClassTimeOffTargets(soreTk);
+      if (!pagi.length || !sore.length) return showToast("Tidak ada kelas pada tingkat terpilih.", "warn");
+      if (!confirm(`Terapkan shift?\n\n• Kelas ${pagiTk} (${pagi.length} kelas) → PAGI, jam 1–${split} (jam ${split + 1}+ diblokir tiap hari)\n• Kelas ${soreTk} (${sore.length} kelas) → SORE, jam ${split + 1}–12 (jam 1–${split} diblokir tiap hari)\n\nSlot terblokir tidak akan diisi generator. Kartu lama di slot terlarang ditandai ⚠️.`)) return;
+      const ctx = getTimeOffContext();
+      pagi.forEach(c => { const k = getEntityTimeOffKey("class", c); ctx.days.forEach((_, dIdx) => { for (let p = split + 1; p <= ctx.periods.length; p++) setEntitySlotBlocked("class", k, dIdx, p, true); }); });
+      sore.forEach(c => { const k = getEntityTimeOffKey("class", c); ctx.days.forEach((_, dIdx) => { for (let p = 1; p <= split; p++) setEntitySlotBlocked("class", k, dIdx, p, true); }); });
+      saveTimeOff(); render();
+      const oldP = countClassSlotViolations(pagi.map(t => t.id), 0, split + 1, 12) + countClassSlotViolations(sore.map(t => t.id), 0, 1, split);
+      showToast(`🌅 Kelas ${pagiTk} pagi (jam 1–${split}) • 🌙 Kelas ${soreTk} sore (jam ${split + 1}–12)${oldP ? ` • ⚠️ ${oldP} kartu lama terdampak — Generate ulang` : ""}`, oldP ? "warn" : "ok");
+    }
     function renderTimeOffView() {
       const ctx = getTimeOffContext(), q = document.getElementById("searchInput").value.trim().toLowerCase(), stats = getTimeOffStats();
       const modeItems = { teacher: ctx.teachers, subject: ctx.subjects, class: ctx.classes };
@@ -1054,9 +1199,21 @@ Muhammad Hudyatama Anshari, S.Pd |`;
             mini += `<span class="mini-cell${pKey>ctx.dayMaxPeriods[dIdx]?" out":bSet.has(`${dIdx}|${pKey}`)?" off":ctx.blockedInfo.set.has(`${dIdx}|${pKey}`)?" global":""}"></span>`;
           }));
           mini += `</div>`;
-          return `<tr class="to-list-row${key===TIME_OFF_SELECTED?" active":""}" onclick="selectTimeOffEntity('${esc(key)}')"><td><strong>${esc(it.name||it.short)}</strong></td><td style="text-align:center;width:54px;">${esc(it.short||"-")}</td><td style="text-align:center;width:54px;">${bSet.size?`<span class="pill pill-err">${bSet.size} ✕</span>`:`<span class="muted">0</span>`}</td><td style="text-align:center;">${mini}</td></tr>`;
+          return `<tr class="to-list-row${key===TIME_OFF_SELECTED?" active":""}" onclick="selectTimeOffEntity('${esc(key)}')"><td><strong>${esc(it.name||it.short)}${TIME_OFF_MODE==="subject"&&SLOT_PREF[key]?" ⭐":""}</strong></td><td style="text-align:center;width:54px;">${esc(it.short||"-")}</td><td style="text-align:center;width:54px;">${bSet.size?`<span class="pill pill-err">${bSet.size} ✕</span>`:`<span class="muted">0</span>`}</td><td style="text-align:center;">${mini}</td></tr>`;
         }).join("");
       const gs = getGenSettings(), wMap = getWaktuMap();
+      const curPref = (TIME_OFF_MODE === "subject" && selObj) ? (SLOT_PREF[getEntityTimeOffKey("subject", selObj)] || null) : null;
+      const prefHtml = (TIME_OFF_MODE === "subject" && selObj) ? `
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border:1px dashed var(--border);border-radius:8px;padding:8px 10px;">
+          <strong style="font-size:12px;">⭐ Preferensi Jam (lunak):</strong>
+          <span class="muted" style="font-size:11px;">${esc(selObj.name||selObj.short)} disukai di jam</span>
+          <select id="prefP1">${ctx.periods.map((p,i)=>{const k=Number(p.num??p.period??p.id??(i+1));return `<option value="${k}"${(curPref?curPref.p1:1)===k?" selected":""}>${k}</option>`;}).join("")}</select>
+          <span class="muted">s/d</span>
+          <select id="prefP2">${ctx.periods.map((p,i)=>{const k=Number(p.num??p.period??p.id??(i+1));return `<option value="${k}"${(curPref?curPref.p2:5)===k?" selected":""}>${k}</option>`;}).join("")}</select>
+          <button type="button" onclick="saveSubjectPrefFromEditor()">Simpan Preferensi</button>
+          <button type="button" class="secondary" onclick="clearSubjectPrefEditor()" ${curPref?"":"disabled"}>Hapus</button>
+          <span class="muted" style="font-size:10.5px;">Generator mengutamakan rentang ini (tidak memblokir — jadwal tetap maksimal).</span>
+        </div>` : "";
       const edHtml = !selObj ? `<div class="muted" style="padding:18px;text-align:center;">Pilih item di kiri.</div>` : `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
           <div><div style="font-size:15px;font-weight:700;">${modeTitle[TIME_OFF_MODE]||"Waktu Kosong"}: <span style="color:var(--accent);">${esc(selObj.name||selObj.short)}</span></div><div class="muted">Klik atau seret kotak: <strong>✕ Merah</strong> = dilarang diisi jadwal, <strong>✓ Hijau</strong> = tersedia. Klik Hari/Jam untuk toggle penuh.</div></div>
@@ -1075,7 +1232,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
             return `<td id="toCell_${dIdx}_${k}" class="to-cell ${glb?"to-global ":""}${off?"to-off":"to-ok"}" onmousedown="startTimeOffPaint(event,${dIdx},${k})" onmouseenter="moveTimeOffPaint(${dIdx},${k})">${off?"✕":glb?"G":"✓"}</td>`;
           }).join("")}</tr>`).join("")}
         </tbody></table></div>
-        <div class="to-legend"><span><span class="to-swatch" style="background:#4ade80;"></span>✓ Boleh</span><span><span class="to-swatch" style="background:#ef4444;"></span>✕ Terlarang</span><span><span class="to-swatch" style="background:#fde68a;"></span>G Global (${esc(gs.blockedSlots||"-")})</span><span><span class="to-swatch" style="background:#cbd5e1;"></span>- Luar Jam</span></div>`;
+        <div class="to-legend"><span><span class="to-swatch" style="background:#4ade80;"></span>✓ Boleh</span><span><span class="to-swatch" style="background:#ef4444;"></span>✕ Terlarang</span><span><span class="to-swatch" style="background:#fde68a;"></span>G Global (${esc(gs.blockedSlots||"-")})</span><span><span class="to-swatch" style="background:#cbd5e1;"></span>- Luar Jam</span></div>${prefHtml}`;
       const tks = [...new Set(ctx.classes.map(c => getTingkat(c.name)).filter(t => t && t !== "LAINNYA"))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
       const tkOpts = `<option value="ALL">Semua Tingkat</option>` + tks.map(t=>`<option value="${esc(t)}">Kelas ${esc(t)}</option>`).join("");
       const dayOpts = ctx.days.map((d,i)=>`<option value="${i}"${i===0?" selected":""}>${esc(d.name)}</option>`).join("");
@@ -1100,6 +1257,22 @@ Muhammad Hudyatama Anshari, S.Pd |`;
           <button type="button" class="danger-btn" onclick="bulkClassTailTimeOff(true)">✕ Blokir Massal</button>
           <button type="button" class="secondary" onclick="bulkClassTailTimeOff(false)">✓ Buka Massal</button>
         </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;border-top:1px dashed var(--border);padding-top:8px;">
+          <span class="muted" style="font-size:12px;">🎯 Kegiatan berlabel (P5/Ekstra/Asesmen):</span>
+          <select id="actDay">${dayOpts}</select>
+          <select id="actP1">${perOpt(4)}</select><span class="muted" style="font-size:12px;">s/d</span><select id="actP2">${perOpt(8)}</select>
+          <select id="actTingkat">${tkOpts}</select>
+          <input type="text" id="actLabel" placeholder="Nama kegiatan (mis: P5)" style="width:170px;" />
+          <button type="button" onclick="addActivity()">➕ Tambah</button>
+        </div>
+        ${ACTIVITIES.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${ACTIVITIES.map((a, i) => `<span class="pill pill-warn" style="display:inline-flex;align-items:center;gap:5px;">🎯 ${esc(a.label)} • ${esc(ctx.days[a.dayIndex]?.short || "?")} J${a.p1}${a.p2 !== a.p1 ? "–" + a.p2 : ""} • ${a.tingkat === "ALL" ? "Semua" : "Kelas " + esc(a.tingkat)} <button type="button" onclick="deleteActivity(${i})" style="padding:0 5px;background:transparent;border:none;color:inherit;font-weight:800;cursor:pointer;" title="Hapus kegiatan">✕</button></span>`).join("")}</div>` : ""}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;border-top:1px dashed var(--border);padding-top:8px;">
+          <span class="muted" style="font-size:12px;">🌅🌙 Shift Pagi–Sore (kelas bergantian):</span>
+          <select id="shPagi">${tkOpts}</select><span class="muted" style="font-size:11px;">pagi (jam 1 s/d</span><select id="shSplit">${perOpt(6)}</select><span class="muted" style="font-size:11px;">)</span>
+          <select id="shSore">${tkOpts}</select><span class="muted" style="font-size:11px;">sore (jam berikutnya s/d ${ctx.periods.length})</span>
+          <button type="button" onclick="applyShiftBlocks()">Terapkan Shift</button>
+        </div>
+        <div class="muted" style="font-size:10.5px;margin-top:4px;">Atur juga waktu jam 7–12 di 🏫 Profil &amp; Jam menjadi jam sore (mis. 13.00–13.45) agar label waktu sesuai. Tingkat lain (tidak dipilih) tidak diblokir.</div>
         <div class="muted" style="margin-top:6px;font-size:10.5px;">Memblokir slot = slot itu tidak akan diisi pelajaran saat generate (mis. semua kelas X/XI/XII pulang setelah jam ke-8, atau Senin jam 1 khusus upacara). Kartu yang sudah terlanjur di slot tersebut ditandai ⚠️ di Master Jadwal &amp; tab Bentrok.</div>
       </div>` : "";
       return `<div class="timeoff-topbar"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><button type="button" class="${TIME_OFF_MODE==="teacher"?"":"secondary"}" onclick="setTimeOffMode('teacher')">👨‍🏫 Guru (${ctx.teachers.length})</button><button type="button" class="${TIME_OFF_MODE==="subject"?"":"secondary"}" onclick="setTimeOffMode('subject')">📘 Mapel (${ctx.subjects.length})</button><button type="button" class="${TIME_OFF_MODE==="class"?"":"secondary"}" onclick="setTimeOffMode('class')">🏫 Kelas (${ctx.classes.length})</button><span class="pill pill-warn">${stats.tCount} Guru • ${stats.sCount} Mapel • ${stats.cCount} Kelas</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="secondary" onclick="clearAllTimeOffForMode()">Reset Mode Ini</button><button type="button" class="print-btn" onclick="switchTab('generator')">Generate Jadwal</button><button type="button" class="secondary" onclick="switchTab('master')">Master Jadwal</button></div></div>${bulkHtml}
@@ -1210,8 +1383,10 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         if (cut > -1) { text = text.slice(0, cut) + "\n</cards>\n</timetable>"; doc = new DOMParser().parseFromString(text, "text/xml"); }
       }
       if (doc.querySelector("parsererror")) return alert("XML tidak valid.");
+      if (DATA) pushHistory(`Sebelum impor ${file.name}`);
       DATA = parseAscXML(doc); DATA._fromXml = true;
       LAST_GEN_REPORT = null; MASTER_SELECTED = null; UNPLACED_PATTERNS = {};
+      pushHistory(`Impor ${file.name}`);
       invalidateCache(); syncTingkatDropdowns(); populateEntitySelect(); populateCardsEntitySelect();
       document.getElementById("statusText").textContent = `${file.name} • ${DATA.cards.length} kartu • ${Object.keys(DATA.lessons).length} lesson`;
       render(); showToast(`Berhasil memuat ${file.name}`, "ok");
@@ -1352,7 +1527,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
 
     /* ---------------- GENERATOR & SOLVER ---------------- */
     function getGenSettings() {
-      const def = { blockedSlots:"senin:1", blockedLabel:"UPACARA", showBlockedLabel:true, offDays:"", lessonsText:"", qualityMode:"normal", maxTeacherPerDay:0, maxSameSubjectDay:2 };
+      const def = { blockedSlots:"senin:1", blockedLabel:"UPACARA", showBlockedLabel:true, offDays:"", lessonsText:"", qualityMode:"normal", maxTeacherPerDay:0, maxSameSubjectDay:2, poolRooms:true };
       try { return { ...def, ...JSON.parse(localStorage.getItem("asc_gen_state_v1")||"{}") }; }
       catch { return def; }
     }
@@ -1401,6 +1576,16 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       Object.values(tDict).forEach(t => { tCellOff[t.id] = getEntityBlockedSet("teacher", t); });
       Object.values(sDict).forEach(s => { sCellOff[s.id] = getEntityBlockedSet("subject", s); });
       Object.values(cDict).forEach(c => { cCellOff[c.id] = getEntityBlockedSet("class", c); });
+      const sPref = {};
+      Object.values(sDict).forEach(s => { const pf = SLOT_PREF[getEntityTimeOffKey("subject", s)]; if (pf) sPref[s.id] = pf; });
+      /* 🧺 Pool Ruang: blok tanpa ruang tetap dialokasikan ruang bebas otomatis.
+         Hanya aktif bila jumlah ruang ≥ jumlah kelas — sekolah yang hanya mencatumkan
+         ruang khusus (Lab/Lapangan) tidak diganjal alokasi yang mustahil. */
+      const poolOn = getGenSettings().poolRooms !== false;
+      const allRooms = poolOn ? Object.values(dicts?.classrooms || DATA?.classrooms || {}).sort((a,b)=>(a.name||"").localeCompare(b.name||"","id")) : [];
+      const clsSet = new Set();
+      [...fixedPlacedBlocks, ...blocksToPlace].forEach(b => b.classIds.forEach(c => clsSet.add(c)));
+      const roomList = (allRooms.length >= Math.max(1, clsSet.size)) ? allRooms : [];
 
       const nDays = days.length, gs = getGenSettings();
       const maxTDaySetting = Math.max(0, Number(gs.maxTeacherPerDay) || 0);   // 0 = nonaktif
@@ -1483,12 +1668,30 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         const clsDay = {}, lDays = {}, tDayJP = {}, csDay = {}, csDayByClass = {}, undoLog = [];
         let seqId = 1, activeItems = [];
 
+        const normRoom = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const resolveRooms = (blk, dIdx, sp) => {
+          if (blk.roomIds && blk.roomIds.length) return blk.roomIds;
+          if (!poolOn || !roomList.length) return [];
+          const prefs = [];
+          blk.classIds.forEach(cId => {
+            const cn = cDict[cId]; if (!cn) return;
+            const cs = normRoom(cn.short || cn.name);
+            roomList.forEach(r => { const rs = normRoom(r.name), rt = normRoom(r.short); if (cs && (rs.includes(cs) || cs.includes(rt))) prefs.push(r.id); });
+          });
+          const cands = [...new Set([...prefs, ...roomList.map(r => r.id)])];
+          for (const rId of cands) {
+            let free = true;
+            for (let p = sp; p < sp + blk.dur; p++) if (rGrid.has(`${dIdx}|${p}|${rId}`)) { free = false; break; }
+            if (free) return [rId];
+          }
+          return null;
+        };
         const writeGrids = (item, put) => {
-          const { blk, dIdx, sp } = item, dd = put ? blk.dur : -blk.dur;
+          const { blk, dIdx, sp } = item, dd = put ? blk.dur : -blk.dur, rms = item.rooms || blk.roomIds || [];
           for (let p = sp; p < sp + blk.dur; p++) {
             blk.teacherIds.forEach(id => { const k=`${dIdx}|${p}|${id}`; put?tGrid.set(k,item):tGrid.delete(k); });
             blk.classIds.forEach(id => { const k=`${dIdx}|${p}|${id}`; put?cGrid.set(k,item):cGrid.delete(k); });
-            blk.roomIds.forEach(id => { const k=`${dIdx}|${p}|${id}`; put?rGrid.set(k,item):rGrid.delete(k); });
+            rms.forEach(id => { const k=`${dIdx}|${p}|${id}`; put?rGrid.set(k,item):rGrid.delete(k); });
           }
           blk.classIds.forEach(id => {
             const dk = `${id}|${dIdx}`; clsDay[dk] = (clsDay[dk]||0) + dd;
@@ -1501,7 +1704,8 @@ Muhammad Hudyatama Anshari, S.Pd |`;
           else { const v=(lm.get(dIdx)||0)-1; if(v<=0)lm.delete(dIdx); else lm.set(dIdx,v); }
         };
         const placeItem = (blk, dIdx, sp, isFixed, logIt = true) => {
-          const item = { id: seqId++, blk, dIdx, sp, isFixed, alive: true };
+          const rooms = isFixed ? (blk.roomIds || []) : (resolveRooms(blk, dIdx, sp) ?? []);
+          const item = { id: seqId++, blk, dIdx, sp, isFixed, alive: true, rooms };
           writeGrids(item, true); activeItems.push(item);
           if (logIt) undoLog.push({ op: "add", item });
           return item;
@@ -1532,11 +1736,13 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         };
         const getConflicts = (blk, dIdx, sp, protectedIds, ignoreId = null) => {
           if (!staticOk(blk, dIdx, sp) || !capsOk(blk, dIdx, sp)) return null;
+          const rms = resolveRooms(blk, dIdx, sp);
+          if (rms === null) return null;
           const hit = new Set();
           for (let p = sp; p < sp + blk.dur; p++) {
             for (const id of blk.teacherIds) { const x=tGrid.get(`${dIdx}|${p}|${id}`); if(x&&x.id!==ignoreId){ if(x.isFixed||protectedIds?.has(x.id)) return null; hit.add(x); } }
             for (const id of blk.classIds) { const x=cGrid.get(`${dIdx}|${p}|${id}`); if(x&&x.id!==ignoreId){ if(x.isFixed||protectedIds?.has(x.id)) return null; hit.add(x); } }
-            for (const id of blk.roomIds) { const x=rGrid.get(`${dIdx}|${p}|${id}`); if(x&&x.id!==ignoreId){ if(x.isFixed||protectedIds?.has(x.id)) return null; hit.add(x); } }
+            for (const id of rms) { const x=rGrid.get(`${dIdx}|${p}|${id}`); if(x&&x.id!==ignoreId){ if(x.isFixed||protectedIds?.has(x.id)) return null; hit.add(x); } }
           }
           return [...hit];
         };
@@ -1547,7 +1753,11 @@ Muhammad Hudyatama Anshari, S.Pd |`;
           const ld = lDays[blk.lessonId]?.get(dIdx) || 0;
           const adj = (sp > 1 && blk.classIds.every(id => cGrid.has(`${dIdx}|${sp-1}|${id}`) || blockedSet.has(`${dIdx}|${sp-1}`))) ? -2 : 0;
           // Sebar beban kelas & guru antar hari, hindari mapel sama 2x sehari, hindari pelajaran sama dalam sehari
-          return cl*10 + tl*12 + sd*22 + ld*40 + sp*1.5 + adj + (jitter ? Math.random()*jitter : 0);
+          let sc = cl*10 + tl*12 + sd*22 + ld*40 + sp*1.5 + adj + (jitter ? Math.random()*jitter : 0);
+          // ⭐ Preferensi jam mapel (lunak): penalti bila blok di luar rentang disukai
+          const pf = sPref[blk.subjectId];
+          if (pf) { const endP = sp + blk.dur - 1; if (endP < pf.p1 || sp > pf.p2) sc += 28; else if (sp < pf.p1 || endP > pf.p2) sc += 9; }
+          return sc;
         };
         const tryDirect = (blk, jitter) => {
           const starts = validStarts.get(blk) || [];
@@ -1725,7 +1935,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         const snapshot = () => {
           activeItems = activeItems.filter(x => x.alive);
           // blkRef menjaga identitas objek blok asli agar fase rekonstruksi tetap menemukan validStarts/relaksasinya
-          return { placed: activeItems.filter(x => !x.isFixed).map(x => ({ blkRef: x.blk, ...x.blk, dayIndex: x.dIdx, startPeriod: x.sp })) };
+          return { placed: activeItems.filter(x => !x.isFixed).map(x => ({ blkRef: x.blk, ...x.blk, roomIds: (x.rooms && x.rooms.length ? x.rooms : x.blk.roomIds), dayIndex: x.dIdx, startPeriod: x.sp })) };
         };
         fixedPlacedBlocks.forEach(fb => placeItem(fb, fb.dayIndex, fb.startPeriod, true, false));
         return { tryDirect, trySwapInsert, removeItem, placeItem, rollbackTo, snapshot, getMovable: () => activeItems.filter(x => x.alive && !x.isFixed), undoLog, getConflicts, improveQuality, computeMetrics };
@@ -1944,6 +2154,145 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       return { capSD, capTL };
     }
 
+    /* ---------------- ↩️ UNDO/REDO & 🆚 SKENARIO JADWAL ---------------- */
+    let HISTORY = { stack: [], idx: -1 };
+    const HIST_MAX = 40;
+    function historySnapshot() {
+      return { cards: JSON.parse(JSON.stringify(DATA?.cards || [])), unplaced: JSON.parse(JSON.stringify(UNPLACED_PATTERNS || {})) };
+    }
+    function historyApply(s) {
+      if (!DATA) return;
+      DATA.cards = JSON.parse(JSON.stringify(s.cards));
+      UNPLACED_PATTERNS = JSON.parse(JSON.stringify(s.unplaced));
+      MASTER_SELECTED = null; invalidateCache(); render();
+    }
+    function pushHistory(label) {
+      if (!DATA) return;
+      HISTORY.stack = HISTORY.stack.slice(0, HISTORY.idx + 1);
+      HISTORY.stack.push({ label, state: historySnapshot() });
+      if (HISTORY.stack.length > HIST_MAX) HISTORY.stack.shift();
+      HISTORY.idx = HISTORY.stack.length - 1;
+    }
+    function undoHistory() {
+      if (HISTORY.idx < 1) return showToast("Tidak ada perubahan untuk dibatalkan.", "warn");
+      const leaving = HISTORY.stack[HISTORY.idx];
+      HISTORY.idx--;
+      historyApply(HISTORY.stack[HISTORY.idx].state);
+      showToast(`↩ Batal: ${leaving.label}`, "ok");
+    }
+    function redoHistory() {
+      if (HISTORY.idx >= HISTORY.stack.length - 1) return showToast("Tidak ada aksi untuk diulang.", "warn");
+      HISTORY.idx++;
+      const s = HISTORY.stack[HISTORY.idx];
+      historyApply(s.state);
+      showToast(`↪ Mengulang: ${s.label}`, "ok");
+    }
+    window.addEventListener("keydown", (e) => {
+      if (e.target && ["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)) return;
+      const k = (e.key || "").toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && k === "z" && !e.shiftKey) { e.preventDefault(); undoHistory(); }
+      else if ((e.ctrlKey || e.metaKey) && (k === "y" || (e.shiftKey && k === "z"))) { e.preventDefault(); redoHistory(); }
+    });
+
+    /* ---- Skor kualitas jadwal (dipakai Skenario & Laporan Analisis) ---- */
+    function computeScheduleQuality(d) {
+      const zero = { score: 0, conflicts: 0, unplaced: 0, totalBlocks: 0, placedPct: 0, gaps: 0, dup: 0, overTeacher: 0, unevenTeacher: 0, cards: 0 };
+      if (!d || !d.cards) return zero;
+      const { placedBlocks, unplacedBlocks } = extractMasterBlocks(d);
+      const conflicts = detectConflicts(d).length;
+      const nDays = d.days.length;
+      const perLD = {};
+      placedBlocks.forEach(b => { const k = `${b.lessonId}|${b.dayIndex}`; perLD[k] = (perLD[k] || 0) + 1; });
+      const dup = Object.values(perLD).filter(n => n > 1).reduce((a, n) => a + (n - 1), 0);
+      const tDay = {}, tTot = {};
+      placedBlocks.forEach(b => b.teacherIds.forEach(t => { const k = `${t}|${b.dayIndex}`; tDay[k] = (tDay[k] || 0) + b.dur; tTot[t] = (tTot[t] || 0) + b.dur; }));
+      let overTeacher = 0, unevenTeacher = 0;
+      const capSet = Math.max(0, Number(getGenSettings().maxTeacherPerDay) || 0);
+      Object.keys(tTot).forEach(t => {
+        let active = 0, tot = 0; const cnts = [];
+        for (let dd = 0; dd < nDays; dd++) { const jp = tDay[`${t}|${dd}`] || 0; cnts.push(jp); if (jp) { active++; tot += jp; } if (capSet && jp > capSet) overTeacher += jp - capSet; }
+        if (active >= 2) { const avg = tot / active; let dev = 0; cnts.forEach(c => { if (c) dev += Math.abs(c - avg); }); unevenTeacher += Math.max(0, Math.round(dev - (active - 1) * 0.99)); }
+      });
+      const clsIds = new Set(); placedBlocks.forEach(b => b.classIds.forEach(c => clsIds.add(c)));
+      const limits = parseDayLimits(document.getElementById("batasHariKonversi")?.value || "");
+      const useL = document.getElementById("useDayLimits")?.checked ?? true;
+      const dayMax = d.days.map(day => { const m = getDayMaxPeriod(day.name, limits, useL); return Number.isFinite(m) ? m : 12; });
+      const blockedSet = getBlockedSlotSet(d.days).set;
+      let gaps = 0;
+      clsIds.forEach(cId => {
+        const filled = new Set();
+        d.cards.forEach(c => { if (c.classIds.includes(cId) && c.dayIndex >= 0) filled.add(`${c.dayIndex}|${c.periodIndex}`); });
+        const cObj = d.classes[cId] || { id: cId, name: cId };
+        for (let dd = 0; dd < nDays; dd++) {
+          let first = -1, last = -1;
+          for (let p = 1; p <= dayMax[dd]; p++) if (filled.has(`${dd}|${p}`)) { if (first < 0) first = p; last = p; }
+          if (first < 0) continue;
+          for (let p = first; p <= last; p++) if (!filled.has(`${dd}|${p}`) && !blockedSet.has(`${dd}|${p}`) && !isEntitySlotBlocked("class", cObj, dd, p)) gaps++;
+        }
+      });
+      const totalBlocks = placedBlocks.length + unplacedBlocks.length;
+      const placedPct = totalBlocks ? Math.round(100 * placedBlocks.length / totalBlocks) : 100;
+      const score = Math.max(0, Math.min(100, Math.round(100 - 8 * conflicts - 12 * unplacedBlocks.length - 4 * dup - 3 * overTeacher - 1.5 * gaps - 1 * unevenTeacher)));
+      return { score, conflicts, unplaced: unplacedBlocks.length, totalBlocks, placedPct, gaps, dup, overTeacher, unevenTeacher, cards: d.cards.length };
+    }
+
+    /* ---- Skenario A/B: simpan & bandingkan beberapa versi jadwal ---- */
+    function listScenarios() {
+      try { return JSON.parse(localStorage.getItem("asc_scenarios_v1") || "[]"); } catch { return []; }
+    }
+    function saveScenarioRaw(list) { localStorage.setItem("asc_scenarios_v1", JSON.stringify(list.slice(0, 6))); }
+    function saveScenario() {
+      if (!DATA) return alert("Belum ada jadwal untuk disimpan.");
+      const def = `Skenario ${listScenarios().length + 1}`;
+      const label = (prompt("Nama skenario (mis: Jadwal A / Opsi Seminar):", def) || "").trim() || def;
+      const list = listScenarios();
+      list.unshift({ label, savedAt: new Date().toISOString(), data: JSON.parse(JSON.stringify(DATA)), unplaced: JSON.parse(JSON.stringify(UNPLACED_PATTERNS || {})), quality: computeScheduleQuality(DATA) });
+      saveScenarioRaw(list);
+      showToast(`💾 Skenario "${label}" tersimpan (${list.length} total, maks 6).`, "ok");
+      if (document.getElementById("scenModal")?.style.display === "flex") openScenModal();
+    }
+    function openScenModal() {
+      const modal = document.getElementById("scenModal"), list = listScenarios();
+      modal.innerHTML = `<div class="md-modal" style="max-width:760px;">
+        <h3>🆚 Skenario Jadwal</h3>
+        ${!list.length ? `<div class="muted" style="padding:18px;text-align:center;">Belum ada skenario tersimpan.<br/>Klik <strong>💾 Simpan Skenario</strong> di toolbar Master Jadwal untuk menyimpan versi jadwal saat ini, ubah jadwalnya, simpan lagi sebagai Skenario 2, lalu bandingkan keduanya di sini.</div>` :
+        `<div style="max-height:380px;overflow:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead><tr style="border-bottom:2px solid var(--border);"><th style="text-align:left;padding:6px;">Nama</th><th>Skor</th><th>Terpasang</th><th>Bentrok</th><th>Celah</th><th>Guru Tak Merata</th><th>Kartu</th><th>Disimpan</th><th></th></tr></thead>
+          <tbody>${list.map((s, i) => `<tr style="border-top:1px solid var(--border);">
+            <td style="padding:6px;"><strong>${esc(s.label)}</strong></td>
+            <td style="text-align:center;"><span class="pill ${(s.quality?.score ?? 0) >= 90 ? "pill-ok" : (s.quality?.score ?? 0) >= 70 ? "pill-warn" : "pill-err"}">${s.quality?.score ?? 0}</span></td>
+            <td style="text-align:center;">${s.quality?.placedPct ?? 0}%</td>
+            <td style="text-align:center;">${s.quality?.conflicts ?? 0}</td>
+            <td style="text-align:center;">${s.quality?.gaps ?? 0}</td>
+            <td style="text-align:center;">${s.quality?.unevenTeacher ?? 0}</td>
+            <td style="text-align:center;">${s.quality?.cards ?? 0}</td>
+            <td class="muted" style="text-align:center;white-space:nowrap;">${esc((s.savedAt || "").slice(0, 10))}</td>
+            <td style="text-align:center;white-space:nowrap;"><button type="button" class="print-btn" onclick="loadScenario(${i})">Muat</button> <button type="button" class="danger-btn" onclick="deleteScenario(${i})">🗑️</button></td>
+          </tr>`).join("")}</tbody></table></div>
+        <div class="muted" style="font-size:10.5px;margin-top:6px;">Skor 100 = tanpa bentrok, semua blok terpasang, tanpa pelajaran ganda sehari, beban guru merata &amp; tanpa celah. Klik "Muat" untuk mengganti jadwal aktif (jadwal lama bisa disimpan dulu sebagai skenario).</div>`}
+        <div class="md-modal-foot"><button type="button" class="secondary" onclick="closeScenModal()">Tutup</button><button type="button" class="print-btn" onclick="saveScenario()">💾 Simpan Jadwal Saat Ini</button></div>
+      </div>`;
+      modal.style.display = "flex";
+    }
+    function closeScenModal() { const m = document.getElementById("scenModal"); if (m) { m.style.display = "none"; m.innerHTML = ""; } }
+    function loadScenario(i) {
+      const s = listScenarios()[i]; if (!s) return;
+      if (!confirm(`Muat skenario "${s.label}"? Jadwal & data saat ini akan digantikan — simpan dulu bila perlu.`)) return;
+      if (DATA) pushHistory(`Sebelum muat skenario "${s.label}"`);
+      DATA = JSON.parse(JSON.stringify(s.data));
+      UNPLACED_PATTERNS = JSON.parse(JSON.stringify(s.unplaced || {}));
+      MASTER_SELECTED = null;
+      pushHistory(`Muat skenario "${s.label}"`);
+      invalidateCache(); syncTingkatDropdowns(); populateEntitySelect(); populateCardsEntitySelect();
+      document.getElementById("statusText").textContent = `Skenario "${s.label}" • ${DATA.cards.length} kartu`;
+      closeScenModal(); render(); showToast(`Skenario "${s.label}" dimuat.`, "ok");
+    }
+    function deleteScenario(i) {
+      const list = listScenarios(); if (!list[i]) return;
+      if (!confirm(`Hapus skenario "${list[i].label}"?`)) return;
+      list.splice(i, 1); saveScenarioRaw(list); openScenModal();
+    }
+
     function inferBlockPatternFromCards(d, lesson) {
       const byDay = {};
       d.cards.forEach(c => { if (c.lessonId === lesson.id && c.dayIndex >= 0) (byDay[c.dayIndex] ||= []).push(c.periodIndex); });
@@ -1967,6 +2316,137 @@ Muhammad Hudyatama Anshari, S.Pd |`;
     function fillSampleGenLessons() {
       const sp = getSchoolProfile(), smp = JENJANG_PRESETS[sp.jenjang]?.sampleLessons || JENJANG_PRESETS.SMK.sampleLessons;
       saveGenSetting("lessonsText", smp); const el = document.getElementById("genLessonsInput"); if (el) el.value = smp;
+    }
+
+    /* ---------------- 📚 TEMPLATE KURIKULUM (Merdeka & K13, semua jenjang + madrasah) ---------------- */
+    const KURIKULUM_MADRASAH_EXTRA = {
+      MI: [["Al-Qur'an Hadits",3],["Fikih",2],["Akidah Akhlak",2],["Sejarah Kebudayaan Islam",2],["Bahasa Arab",2]],
+      "MTs": [["Al-Qur'an Hadits",3],["Fikih",2],["Akidah Akhlak",2],["Sejarah Kebudayaan Islam",2],["Bahasa Arab",2]],
+      MA: [["Al-Qur'an Hadits",2],["Fikih",2],["Akidah Akhlak",2],["Sejarah Kebudayaan Islam",2],["Bahasa Arab",2]]
+    };
+    const KURIKULUM_TEMPLATES = {
+      Merdeka: {
+        SD: {
+          low: { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":5, "IPAS":3, "Seni Budaya":2, "PJOK":3, "Bahasa Inggris":2, "Muatan Lokal":2 },
+          mid: { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":5, "IPAS":5, "Seni Budaya":2, "PJOK":3, "Bahasa Inggris":2, "Informatika":2, "Muatan Lokal":2 }
+        },
+        SMP: {
+          "VII": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":5, "IPAS":5, "IPS":4, "Seni Budaya":2, "PJOK":3, "Bahasa Inggris":3, "Informatika":2, "Muatan Lokal":2 },
+          "VIII": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":5, "IPAS":5, "IPS":4, "Seni Budaya":2, "PJOK":3, "Bahasa Inggris":3, "Informatika":2, "Muatan Lokal":2 },
+          "IX": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":5, "IPAS":5, "IPS":4, "Seni Budaya":2, "PJOK":3, "Bahasa Inggris":3, "Informatika":2, "Muatan Lokal":2 }
+        },
+        SMA: {
+          "X": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Sejarah":2, "Bahasa Inggris":3, "PJOK":3, "Informatika":2, "Seni Budaya":2, "Fisika (Pilihan)":3, "Ekonomi (Pilihan)":3 },
+          "XI": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Bahasa Inggris":3, "PJOK":3, "Fisika":3, "Kimia":3, "Biologi":3, "Seni Budaya":2 },
+          "XII": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Bahasa Inggris":3, "PJOK":3, "Fisika":3, "Kimia":3, "Biologi":3, "Seni Budaya":2 }
+        },
+        SMK: {
+          "X": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Sejarah":2, "Bahasa Inggris":3, "PJOK":3, "Informatika":2, "Seni Budaya":2, "Dasar-Dasar Program Keahlian":6 },
+          "XI": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Bahasa Inggris":3, "PJOK":3, "Konsentrasi Keahlian (Teori)":4, "Konsentrasi Keahlian (Praktik)":6 },
+          "XII": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Bahasa Inggris":3, "PJOK":3, "Konsentrasi Keahlian (Teori)":4, "Konsentrasi Keahlian (Praktik)":6 }
+        }
+      },
+      "K13": {
+        SD: {
+          low: { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":6, "IPA":3, "IPS":3, "Seni Budaya":2, "PJOK":3, "Muatan Lokal":2 },
+          mid: { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":6, "IPA":4, "IPS":3, "Seni Budaya":2, "PJOK":3, "Prakarya":2, "Bahasa Inggris":2, "Muatan Lokal":2 }
+        },
+        SMP: {
+          "VII": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":5, "IPA":5, "IPS":3, "Seni Budaya":2, "PJOK":3, "Bahasa Inggris":3, "Prakarya":2, "Informatika":2, "Muatan Lokal":2 },
+          "VIII": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":5, "IPA":5, "IPS":3, "Seni Budaya":2, "PJOK":3, "Bahasa Inggris":3, "Prakarya":2, "Informatika":2, "Muatan Lokal":2 },
+          "IX": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":6, "Matematika":5, "IPA":5, "IPS":3, "Seni Budaya":2, "PJOK":3, "Bahasa Inggris":3, "Prakarya":2, "Informatika":2, "Muatan Lokal":2 }
+        },
+        SMA: {
+          "X": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Sejarah Indonesia":2, "Bahasa Inggris":3, "Seni Budaya":3, "PJOK":3, "Simulasi & Komunikasi Digital":2, "Fisika":2, "Kimia":2, "Biologi":2, "Geografi":2, "Sosiologi":2, "Ekonomi":2 },
+          "XI": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Bahasa Inggris":3, "Seni Budaya":3, "PJOK":3, "Fisika":3, "Kimia":3, "Biologi":3, "Matematika Pilihan":3 },
+          "XII": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Bahasa Inggris":3, "Seni Budaya":3, "PJOK":3, "Fisika":3, "Kimia":3, "Biologi":3, "Matematika Pilihan":3 }
+        },
+        SMK: {
+          "X": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Bahasa Inggris":3, "Sejarah":2, "PJOK":3, "Informatika":2, "Dasar-Dasar Program Keahlian":6 },
+          "XI": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Bahasa Inggris":3, "Konsentrasi Keahlian (Teori)":4, "Konsentrasi Keahlian (Praktik)":6 },
+          "XII": { "Pendidikan Agama & Budi Pekerti":3, "PPKn":3, "Bahasa Indonesia":4, "Matematika":4, "Bahasa Inggris":3, "Konsentrasi Keahlian (Teori)":4, "Konsentrasi Keahlian (Praktik)":6 }
+        }
+      }
+    };
+    function getKurikulumTemplate(kur, jenjang, tingkat) {
+      const base = ({ MI:"SD", "MTs":"SMP", MA:"SMA" })[jenjang] || jenjang;
+      const data = KURIKULUM_TEMPLATES[kur]?.[base];
+      let list = null;
+      if (data) {
+        if (base === "SD") list = (tingkat === "1" || tingkat === "2") ? data.low : data.mid;
+        else list = data[tingkat] || Object.values(data)[0];
+      }
+      if (!list) return [];
+      const rows = Object.entries(list).map(([m, jp]) => [m, jp]);
+      const extra = KURIKULUM_MADRASAH_EXTRA[jenjang];
+      return extra ? [...rows, ...extra] : rows;
+    }
+    let TMPL_STATE = { kur: "Merdeka", tingkat: null, kelas: "" };
+    function defaultKelasForTingkat(t) { return /^[0-9]+$/.test(String(t)) ? `${t}A` : `${t} A`; }
+    function openTmplModal() {
+      const sp = getSchoolProfile(), modal = document.getElementById("tmplModal");
+      const levels = JENJANG_PRESETS[sp.jenjang]?.levels || ["X","XI","XII"];
+      if (!TMPL_STATE.tingkat || !levels.includes(TMPL_STATE.tingkat)) TMPL_STATE.tingkat = levels[0];
+      if (!TMPL_STATE.kelas) TMPL_STATE.kelas = defaultKelasForTingkat(TMPL_STATE.tingkat);
+      modal.innerHTML = buildTmplModalHtml(levels);
+      modal.style.display = "flex";
+    }
+    function buildTmplModalHtml(levels) {
+      const sp = getSchoolProfile();
+      const rows = getKurikulumTemplate(TMPL_STATE.kur, sp.jenjang, TMPL_STATE.tingkat);
+      const totalJp = rows.reduce((a, r) => a + (Number(r[1]) || 0), 0);
+      const rowHtml = rows.map((r, i) => `<tr>
+          <td style="text-align:center;"><input type="checkbox" id="tmplChk_${i}" checked /></td>
+          <td><strong>${esc(r[0])}</strong></td>
+          <td style="text-align:center;"><input type="number" min="1" max="12" value="${r[1]}" id="tmplJp_${i}" style="width:56px;padding:4px 6px;" /></td>
+          <td><input type="text" id="tmplGuru_${i}" placeholder="Guru ${esc(r[0])}" style="width:100%;padding:4px 8px;" /></td>
+        </tr>`).join("");
+      return `<div class="md-modal" style="max-width:640px;">
+        <h3>📚 Template Kurikulum — Jenjang ${esc(sp.jenjang)}</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <label class="md-field" style="margin:0;">Kurikulum<select id="tmplKur" onchange="TMPL_STATE.kur=this.value; openTmplModal();">
+            <option value="Merdeka"${TMPL_STATE.kur==="Merdeka"?" selected":""}>Merdeka</option>
+            <option value="K13"${TMPL_STATE.kur==="K13"?" selected":""}>K13 (Revisi)</option>
+          </select></label>
+          <label class="md-field" style="margin:0;">Tingkat<select id="tmplTingkat" onchange="TMPL_STATE.tingkat=this.value; TMPL_STATE.kelas=defaultKelasForTingkat(this.value); openTmplModal();">
+            ${levels.map(lv => `<option value="${esc(lv)}"${TMPL_STATE.tingkat===lv?" selected":""}>Kelas ${esc(lv)}</option>`).join("")}
+          </select></label>
+          <label class="md-field" style="margin:0;flex:1;min-width:160px;">Kelas (pisah dengan koma)<input type="text" id="tmplKelas" value="${esc(TMPL_STATE.kelas)}" oninput="TMPL_STATE.kelas=this.value" placeholder="mis: VII A, VII B" /></label>
+        </div>
+        <div class="muted" style="font-size:11px;margin:6px 0;">Total ${totalJp} JP/minggu per kelas${KURIKULUM_MADRASAH_EXTRA[sp.jenjang] ? " • termasuk mapel keagamaan madrasah" : ""}. JP adalah struktur umum — <strong>sesuaikan dengan KOSP/kebutuhan sekolah</strong> sebelum disisipkan.</div>
+        <div style="max-height:320px;overflow:auto;border:1px solid var(--border);border-radius:8px;">
+          <table style="width:100%;border-collapse:collapse;font-size:12px;"><thead style="position:sticky;top:0;background:var(--th-bg);">
+            <tr><th style="padding:6px;">✓</th><th style="text-align:left;padding:6px;">Mata Pelajaran</th><th style="padding:6px;">JP</th><th style="text-align:left;padding:6px;">Guru (opsional)</th></tr>
+          </thead><tbody>${rowHtml}</tbody></table>
+        </div>
+        <div class="md-modal-foot" style="flex-wrap:wrap;">
+          <button type="button" class="secondary" onclick="closeTmplModal()">Tutup</button>
+          <span style="flex:1;"></span>
+          <button type="button" class="secondary" onclick="insertTmplToGen('replace')">🔄 Ganti Seluruh Daftar</button>
+          <button type="button" class="print-btn" onclick="insertTmplToGen('append')">➕ Sisipkan ke Daftar</button>
+        </div>
+      </div>`;
+    }
+    function closeTmplModal() { const m = document.getElementById("tmplModal"); if (m) { m.style.display = "none"; m.innerHTML = ""; } }
+    function insertTmplToGen(mode) {
+      const sp = getSchoolProfile();
+      const rows = getKurikulumTemplate(TMPL_STATE.kur, sp.jenjang, TMPL_STATE.tingkat);
+      const kelasList = (document.getElementById("tmplKelas")?.value || TMPL_STATE.kelas || "").split(",").map(s => s.trim()).filter(Boolean);
+      if (!kelasList.length) return alert("Isi minimal satu nama kelas.");
+      const lines = [];
+      rows.forEach((r, i) => {
+        if (!document.getElementById(`tmplChk_${i}`)?.checked) return;
+        const jp = Math.max(1, Number(document.getElementById(`tmplJp_${i}`)?.value) || r[1]);
+        const guru = (document.getElementById(`tmplGuru_${i}`)?.value || "").trim() || `Guru ${r[0]}`;
+        kelasList.forEach(cls => lines.push(`${guru} | ${r[0]} | ${cls} | ${jp}`));
+      });
+      if (!lines.length) return alert("Centang minimal satu mata pelajaran.");
+      const ta = document.getElementById("genLessonsInput");
+      const cur = (ta?.value || "").trim();
+      const next = mode === "replace" || !cur ? lines.join("\n") : `${cur}\n${lines.join("\n")}`;
+      saveGenSetting("lessonsText", next); if (ta) ta.value = next;
+      closeTmplModal(); render();
+      showToast(`${mode === "replace" ? "Daftar diganti" : `${lines.length} baris disisipkan`} — tinggal ganti nama guru lalu ⚡ Generate.`, "ok");
     }
     function parseBlockPattern(totalJp, rawPat) {
       const jp = Math.max(1, Math.round(Number(totalJp)||0)), clean = (rawPat||"").trim();
@@ -2028,9 +2508,11 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         });
       });
       if (!blocks.length) return alert("Format tidak valid. Gunakan: Guru | Mapel | Kelas | JP | Pola | Ruang");
+      if (DATA) pushHistory(manualOnly ? "Sebelum buat kartu manual" : "Sebelum generate jadwal");
       if (manualOnly) {
         UNPLACED_PATTERNS = customPat;
         DATA = { periods, days, subjects:sR.byId, teachers:tR.byId, classrooms:rR.byId, classes:cR.byId, lessons, cards:[] };
+        pushHistory("Buat kartu manual");
         MASTER_SELECTED = null; LAST_GEN_REPORT = null; invalidateCache(); syncTingkatDropdowns(); populateEntitySelect(); populateCardsEntitySelect();
         document.getElementById("statusText").textContent = `Mode Manual • 0 kartu • ${Object.keys(DATA.lessons).length} lesson`;
         switchTab("master"); return null;
@@ -2049,6 +2531,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       });
       UNPLACED_PATTERNS = {}; sol.unplaced.forEach(u => (UNPLACED_PATTERNS[u.lessonId] ||= []).push(u.dur));
       DATA = { periods, days, subjects:sR.byId, teachers:tR.byId, classrooms:rR.byId, classes:cR.byId, lessons, cards };
+      pushHistory("Generate jadwal");
       const pct = blocks.length ? Math.round(100 * sol.placed.length / blocks.length) : 100;
       LAST_GEN_REPORT = { totalBlocks:blocks.length, placedBlocks:sol.placed.length, totalCards:cards.length, blockedText:`${gs.blockedSlots||"-"} (${bInfo.label})`,
         placementPct:pct, quality:sol.quality, feasibility:feas, mode:gs.qualityMode || "normal", maxTDay:gs.maxTeacherPerDay || 0, maxSbjDay:gs.maxSameSubjectDay || 2,
@@ -2112,6 +2595,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
             <span class="pill pill-warn">Terblokir: ${esc(r.blockedText)}</span>
           </div>
           <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">${chips}</div>
+          ${ACTIVITIES.length ? `<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;font-size:12px;"><strong>🎯 Kegiatan (slot dilarang, berlabel):</strong> ${ACTIVITIES.map(a => `<span class="pill pill-warn">${esc(a.label)} — ${esc(DATA?.days?.[a.dayIndex]?.short || "?")} J${a.p1}${a.p2 !== a.p1 ? "–" + a.p2 : ""} (${a.tingkat === "ALL" ? "semua kelas" : "Kelas " + esc(a.tingkat)})</span>`).join("")}</div>` : ""}
           ${r.feasibility?.length ? `<div style="margin-top:8px;color:var(--warn);font-size:12px;"><strong>⚠️ Peringatan kapasitas (dicek sebelum generate):</strong><ul style="margin:4px 0 0;padding-left:18px;">${r.feasibility.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></div>` : ""}
           ${r.unplaced.length ? `<div style="margin-top:8px;color:var(--err);font-size:12px;"><strong>Belum muat (${r.unplaced.length}) — susun di Master Jadwal:</strong><ul style="margin:4px 0 0;padding-left:18px;">${r.unplaced.map(u=>`<li>${esc(u.teacher)} — ${esc(u.subject)} (${esc(u.cls)}, ${u.dur} JP)${u.reason?` <em style="opacity:.85;">— ${esc(u.reason)}</em>`:""}</li>`).join("")}</ul></div>` : (pct === 100 ? `<div style="margin-top:8px;color:var(--ok);font-size:12px;">✅ Semua blok berhasil ditempatkan (100%). Buka 🧩 Master Jadwal → "✨ Optimalkan Kualitas" bila ingin susunan lebih merata.</div>` : "")}
         </div>`;
@@ -2134,13 +2618,14 @@ Muhammad Hudyatama Anshari, S.Pd |`;
             <label style="flex:1;min-width:140px;">Maks JP Mapel Sama/Hari<input type="number" min="1" max="12" value="${esc(gs.maxSameSubjectDay ?? 2)}" oninput="saveGenSetting('maxSameSubjectDay', Math.max(1, Number(this.value)||2))" /></label>
           </div>
           <div class="muted" style="margin-top:6px;font-size:10.5px;">Batas otomatis dilonggarkan bila membuat jadwal mustahil — generate tetap maksimal.</div>
+          <label style="margin-top:8px;flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" ${(gs.poolRooms ?? true)?"checked":""} onchange="saveGenSetting('poolRooms',this.checked)" /> 🧺 Pool Ruang: pelajaran tanpa ruang tetap otomatis diisi ruang bebas</label>
         </div>
         <div class="gen-box" style="margin-bottom:0;"><label>Batas Jam per Hari<input type="text" value="${esc(lim)}" oninput="document.getElementById('batasHariKonversi').value=this.value;saveDayLimits();" /></label>
           <label style="margin-top:8px;">Hari Kosong Guru (opsional: <code>Nama | Hari</code>)<textarea style="min-height:80px;margin-top:4px;" oninput="saveGenSetting('offDays',this.value)">${esc(gs.offDays)}</textarea></label>
         </div>
       </div>
       <div class="gen-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><strong>Daftar Pelajaran (Format: <code>Guru | Mapel | Kelas | Total JP | Pola | Ruang</code>)</strong></div>
-        <div style="display:flex;gap:8px;"><button type="button" class="secondary" onclick="importLessonsFromXmlToGen()">Ambil dari Data/XML</button><button type="button" class="secondary" onclick="fillSampleGenLessons()">Isi Contoh (${esc(getSchoolProfile().jenjang)})</button></div></div>
+        <div style="display:flex;gap:8px;"><button type="button" class="secondary" onclick="openTmplModal()" title="Isi daftar pelajaran dari struktur kurikulum Merdeka/K13 (bisa diedit)">📚 Template Kurikulum</button><button type="button" class="secondary" onclick="importLessonsFromXmlToGen()">Ambil dari Data/XML</button><button type="button" class="secondary" onclick="fillSampleGenLessons()">Isi Contoh (${esc(getSchoolProfile().jenjang)})</button></div></div>
         <textarea id="genLessonsInput" oninput="saveGenSetting('lessonsText',this.value)">${esc(gs.lessonsText)}</textarea>
         <div class="gen-actions"><button type="button" class="print-btn" onclick="runScheduleGenerator()">⚡ Generate Otomatis</button><button type="button" class="warn-btn" onclick="initManualScheduleFromLessons()">Buat Kartu Kosong (Manual)</button><button type="button" onclick="switchTab('master')">🧩 Master Jadwal</button><button type="button" class="secondary" onclick="exportGeneratedXML()">💾 Export XML</button></div>
       </div>${rep}`;
@@ -2242,13 +2727,16 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         const i = UNPLACED_PATTERNS[blk.lessonId].indexOf(blk.dur); if (i > -1) UNPLACED_PATTERNS[blk.lessonId].splice(i,1);
       }
       for (let p = sp; p < sp + blk.dur; p++) DATA.cards.push({ lessonId:blk.lessonId, subjectId:blk.subjectId, teacherIds:blk.teacherIds, classIds:blk.classIds, roomIds:blk.roomIds, dayIndex:dIdx, periodIndex:p });
+      pushHistory(`Tempat kartu (${DATA.classes[cId]?.short || cId})`);
       MASTER_SELECTED = null; invalidateCache(); render();
     }
     function unplaceMasterBlock(uid) {
       const blk = getMasterBlockByUid(uid, "placed"); if (!blk || isBlockLocked(blk)) return alert("Kartu terkunci.");
       const rk = blk.roomIds.slice().sort().join(",");
       DATA.cards = DATA.cards.filter(c => !(c.lessonId===blk.lessonId && c.dayIndex===blk.dayIndex && c.periodIndex>=blk.startPeriod && c.periodIndex<blk.startPeriod+blk.dur && c.roomIds.slice().sort().join(",")===rk));
-      (UNPLACED_PATTERNS[blk.lessonId] ||= []).push(blk.dur); MASTER_SELECTED = null; invalidateCache(); render();
+      (UNPLACED_PATTERNS[blk.lessonId] ||= []).push(blk.dur);
+      pushHistory("Lepas kartu ke dock");
+      MASTER_SELECTED = null; invalidateCache(); render();
     }
     function toggleRowLock(id) { LOCKS.rows.has(id) ? LOCKS.rows.delete(id) : LOCKS.rows.add(id); saveLocks(); render(); }
     function toggleCardLock(uid) { const b = getMasterBlockByUid(uid,"placed"); if (!b) return; const k = cardLockKey(b); LOCKS.cards.has(k)?LOCKS.cards.delete(k):LOCKS.cards.add(k); saveLocks(); render(); }
@@ -2260,6 +2748,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       const { placedBlocks } = extractMasterBlocks(DATA), keep = new Set();
       placedBlocks.forEach(b => { if (isBlockLocked(b)) { for(let p=b.startPeriod;p<b.startPeriod+b.dur;p++) keep.add(`${b.lessonId}|${b.dayIndex}|${p}`); } else (UNPLACED_PATTERNS[b.lessonId]||=[]).push(b.dur); });
       DATA.cards = DATA.cards.filter(c => keep.has(`${c.lessonId}|${c.dayIndex}|${c.periodIndex}`));
+      pushHistory("Lepas semua kartu bebas");
       MASTER_SELECTED = null; invalidateCache(); render();
     }
     async function generateMasterRemaining(keepAll) {
@@ -2279,6 +2768,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         const nc = []; [...fixed, ...sol.placed].forEach(b => { for(let p=b.startPeriod;p<b.startPeriod+b.dur;p++) nc.push({ lessonId:b.lessonId, subjectId:b.subjectId, teacherIds:b.teacherIds, classIds:b.classIds, roomIds:b.roomIds, dayIndex:b.dayIndex, periodIndex:p }); });
         UNPLACED_PATTERNS = {}; sol.unplaced.forEach(u => (UNPLACED_PATTERNS[u.lessonId]||=[]).push(u.dur));
         DATA.cards = nc; MASTER_SELECTED = null; invalidateCache();
+        pushHistory(keepAll ? "Generate Sisa" : "Acak Ulang (Jaga 🔒)");
         const pct = toPlace.length ? Math.round(100 * (toPlace.length - sol.unplaced.length) / toPlace.length) : 100;
         if (statusEl) statusEl.textContent = `Updated • ${pct}% terpasang • kualitas ${sol.quality.score}/100 • ${sol.unplaced.length} di dock`;
         render(); showToast(pct === 100 ? `🎉 Semua ${toPlace.length} blok masuk (100%) • Kualitas ${sol.quality.score}/100` : `Terpasang ${toPlace.length - sol.unplaced.length}/${toPlace.length} • ${sol.unplaced.length} di dock`, pct === 100 ? "ok" : "warn");
@@ -2303,6 +2793,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         const nc = []; [...fixed, ...sol.placed].forEach(b => { for(let p=b.startPeriod;p<b.startPeriod+b.dur;p++) nc.push({ lessonId:b.lessonId, subjectId:b.subjectId, teacherIds:b.teacherIds, classIds:b.classIds, roomIds:b.roomIds, dayIndex:b.dayIndex, periodIndex:p }); });
         UNPLACED_PATTERNS = {}; sol.unplaced.forEach(u => (UNPLACED_PATTERNS[u.lessonId]||=[]).push(u.dur));
         DATA.cards = nc; MASTER_SELECTED = null; invalidateCache();
+        pushHistory("Optimalkan Kualitas");
         if (statusEl) statusEl.textContent = `Optimized • kualitas ${sol.quality.score}/100 • ${sol.unplaced.length} di dock`;
         render(); showToast(`✨ Optimasi selesai! Kualitas ${sol.quality.score}/100${sol.unplaced.length ? ` • ${sol.unplaced.length} blok masih di dock` : " • semua blok terpasang"}.`, sol.unplaced.length ? "warn" : "ok");
       } finally { GEN_RUNNING = false; }
@@ -2327,6 +2818,11 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         <button type="button" onclick="generateMasterRemaining(false)">Acak Ulang (Jaga 🔒)</button>
         <button type="button" onclick="optimizeMasterQuality()">✨ Optimalkan Kualitas</button>
         <button type="button" class="warn-btn" onclick="unplaceUnlockedMaster()">Lepas Bebas</button>
+        <span class="hdr-sep"></span>
+        <button type="button" class="secondary" onclick="undoHistory()" title="Batalkan aksi terakhir (Ctrl+Z)">↩ Batal</button>
+        <button type="button" class="secondary" onclick="redoHistory()" title="Ulangi aksi yang dibatalkan (Ctrl+Y)">↪ Ulang</button>
+        <button type="button" class="secondary" onclick="saveScenario()" title="Simpan versi jadwal saat ini untuk dibandingkan">💾 Simpan Skenario</button>
+        <button type="button" class="secondary" onclick="openScenModal()" title="Bandingkan & muat skenario tersimpan">🆚 Bandingkan</button>
         <button type="button" class="secondary" onclick="switchTab('timeoff')">⏱️ Waktu Kosong</button>
         <button type="button" class="secondary" onclick="exportGeneratedXML()">💾 XML</button>
       </div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -2357,6 +2853,8 @@ Muhammad Hudyatama Anshari, S.Pd |`;
             html += `<td colspan="${blk.dur}" class="${sep.trim()}"><div class="master-block${lk?" is-locked":""}${v.length?" has-violation":""}${MASTER_SELECTED?.blk?.uid===blk.uid?" is-selected":""}" style="background:${col.bg};color:${col.fg};" title="${esc((d.subjects[blk.subjectId]?.name||sj)+' • '+tS+(v.length?' • ⚠️ '+v.join(', '):''))}" draggable="${lk?"false":"true"}" ondragstart="onMasterDragStart(event,'placed','${esc(blk.uid)}')" onclick="selectMasterBlock('placed','${esc(blk.uid)}')">${lk?`<span class="blk-lock-ico">🔒</span>`:""}${v.length?`<span class="blk-lock-ico">⚠️</span>`:""}<span>${esc(sj)}</span><span style="font-size:8.5px;opacity:.85;font-weight:500;">${esc(tS)}</span>${rm}</div></td>`;
             return;
           }
+          const actLbl = getSlotActivityLabel(dIdx, pK, cls);
+          if (actLbl) { html += `<td class="master-slot blocked-x${sep}" title="${esc(actLbl)}" style="text-align:center;font-size:9.5px;">🎯</td>`; return; }
           if (pK > dayMax[dIdx] || bInfo.set.has(`${dIdx}|${pK}`)) { html += `<td class="master-slot blocked-x${sep}">×</td>`; return; }
           let tCls="", clk="", drp="", tip="";
           if (MASTER_SELECTED && MASTER_SELECTED.blk.classIds.includes(cls.id) && !(MASTER_SELECTED.source==="placed"&&isBlockLocked(MASTER_SELECTED.blk))) {
@@ -2385,12 +2883,14 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         DATA = r.data; UNPLACED_PATTERNS = r.unplacedPatterns || {};
         if (r.status && document.getElementById("statusText")) document.getElementById("statusText").textContent = r.status;
         populateEntitySelect(); populateCardsEntitySelect();
+        pushHistory("Data dimuat");
       } catch {}
     }
     function ensureDataInitialized() {
       if (DATA) return DATA;
       DATA = { periods: buildDefaultPeriods(), days: getSchoolDays(), subjects:{}, teachers:{}, classrooms:{}, classes:{}, lessons:{}, cards:[] };
       document.getElementById("statusText").textContent = "Master Data • Siap diisi";
+      pushHistory("Data awal");
       return DATA;
     }
     function mdResetAllData() {
@@ -2489,7 +2989,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         let short = document.getElementById("mdF_short").value.trim(); if (!name) return alert("Nama wajib diisi.");
         if (!short) { const u = new Set(Object.values(dict).filter(x=>x.id!==editId).map(x=>(x.short||"").toLowerCase())); short = (MD_TAB==="class"||MD_TAB==="classroom") ? name : makeSmartShort(name, u, MD_TAB==="teacher"?3:5); }
         if (mode === "add") { const nid = mdNextId(dict, meta.prefix); dict[nid] = { id:nid, name, short }; MD_SELECTED = nid; }
-        else { const o = dict[editId]; if (!o) return; const oc = {...o}; o.name = name; o.short = short; if (MD_TAB==="teacher"||MD_TAB==="subject"||MD_TAB==="class") migrateTimeOffKey(MD_TAB, oc, o); MD_SELECTED = editId; }
+        else { const o = dict[editId]; if (!o) return; const oc = {...o}; o.name = name; o.short = short; if (MD_TAB==="teacher"||MD_TAB==="subject"||MD_TAB==="class") migrateTimeOffKey(MD_TAB, oc, o); if (MD_TAB === "subject") { const pkOld = getEntityTimeOffKey("subject", oc), pkNew = getEntityTimeOffKey("subject", o); if (pkOld !== pkNew && SLOT_PREF[pkOld]) { SLOT_PREF[pkNew] = SLOT_PREF[pkOld]; delete SLOT_PREF[pkOld]; saveSlotPrefs(); } } MD_SELECTED = editId; }
         if (MD_TAB === "teacher") upsertNipEntry(name, document.getElementById("mdF_nip")?.value||"", document.getElementById("mdF_tugas")?.value||"", Number(document.getElementById("mdF_jjtt")?.value||0));
       }
       invalidateCache(); syncTingkatDropdowns(); populateEntitySelect(); populateCardsEntitySelect(); mdCloseModal(); render(); showToast("Data disimpan!", "ok");
@@ -2498,6 +2998,60 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       return esc(String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
     }
 
+    /* ---- 🧩 Buat Massal Kelas & Ruang (mis. X 1–X 8 + Ruang 1–8) ---- */
+    function mdOpenBulkModal() {
+      const modal = document.getElementById("bulkModal"), sp = getSchoolProfile();
+      const lv = JENJANG_PRESETS[sp.jenjang]?.levels || ["X"];
+      modal.innerHTML = `<div class="md-modal" style="max-width:520px;">
+        <h3>🧩 Buat Massal Kelas &amp; Ruang</h3>
+        <div style="display:grid;grid-template-columns:1fr 70px 1fr;gap:10px;align-items:end;border:1px dashed var(--border);border-radius:8px;padding:10px;">
+          <label class="md-field" style="margin:0;">Kelas — Awalan<input type="text" id="bulkClsPrefix" value="${esc(lv[0])}" placeholder="mis. X / VII / X RPL" /></label>
+          <label class="md-field" style="margin:0;">Jumlah<input type="number" id="bulkClsCount" min="1" max="24" value="4" style="width:100%;" /></label>
+          <label class="md-field" style="margin:0;">Gaya nama<select id="bulkClsStyle"><option value="num">Angka (X 1, X 2, …)</option><option value="letter">Huruf (X A, X B, …)</option></select></label>
+          <div style="grid-column:1/-1;"><button type="button" class="print-btn" onclick="mdBulkCreateClasses()">➕ Buat Kelas Massal</button></div>
+        </div>
+        <div style="display:grid;grid-template-columns:2fr 70px;gap:10px;align-items:end;border:1px dashed var(--border);border-radius:8px;padding:10px;margin-top:10px;">
+          <label class="md-field" style="margin:0;">Ruang — Awalan<input type="text" id="bulkRmPrefix" value="Ruang" /></label>
+          <label class="md-field" style="margin:0;">Jumlah<input type="number" id="bulkRmCount" min="1" max="24" value="8" style="width:100%;" /></label>
+          <div style="grid-column:1/-1;"><button type="button" class="print-btn" onclick="mdBulkCreateRooms()">➕ Buat Ruang Massal</button></div>
+        </div>
+        <div class="muted" style="font-size:10.5px;margin-top:8px;">Nama yang sudah ada dilewati otomatis — aman diulang. Lanjutkan ke langkah 3 (⏱️ Waktu Kosong) lalu ⚡ Generate.</div>
+        <div class="md-modal-foot"><button type="button" class="secondary" onclick="closeMdBulkModal()">Tutup</button></div>
+      </div>`;
+      modal.style.display = "flex";
+    }
+    function closeMdBulkModal() { const m = document.getElementById("bulkModal"); if (m) { m.style.display = "none"; m.innerHTML = ""; } }
+    function mdBulkCreateClasses() {
+      const d = ensureDataInitialized();
+      const prefix = (document.getElementById("bulkClsPrefix")?.value || "").trim() || "X";
+      const count = Math.max(1, Math.min(24, Number(document.getElementById("bulkClsCount")?.value) || 1));
+      const style = document.getElementById("bulkClsStyle")?.value || "num";
+      let made = 0, skipped = 0;
+      for (let i = 1; i <= count; i++) {
+        const name = style === "letter" ? `${prefix} ${String.fromCharCode(64 + i)}` : `${prefix} ${i}`;
+        if (Object.values(d.classes).some(c => (c.name || "").toLowerCase() === name.toLowerCase())) { skipped++; continue; }
+        const nid = mdNextId(d.classes, "C");
+        d.classes[nid] = { id: nid, name, short: name.replace(/\s+/g, "").slice(0, 8) };
+        made++;
+      }
+      invalidateCache(); syncTingkatDropdowns(); populateEntitySelect(); populateCardsEntitySelect(); render();
+      showToast(`🧩 ${made} kelas dibuat${skipped ? `, ${skipped} dilewati (sudah ada)` : ""}.`, "ok");
+    }
+    function mdBulkCreateRooms() {
+      const d = ensureDataInitialized();
+      const prefix = (document.getElementById("bulkRmPrefix")?.value || "").trim() || "Ruang";
+      const count = Math.max(1, Math.min(24, Number(document.getElementById("bulkRmCount")?.value) || 1));
+      let made = 0, skipped = 0;
+      for (let i = 1; i <= count; i++) {
+        const name = `${prefix} ${i}`;
+        if (Object.values(d.classrooms).some(r => (r.name || "").toLowerCase() === name.toLowerCase())) { skipped++; continue; }
+        const nid = mdNextId(d.classrooms, "R");
+        d.classrooms[nid] = { id: nid, name, short: `${prefix.replace(/\s+/g, "").slice(0, 3)}${i}` };
+        made++;
+      }
+      invalidateCache(); render();
+      showToast(`🧩 ${made} ruang dibuat${skipped ? `, ${skipped} dilewati (sudah ada)` : ""}.`, "ok");
+    }
     function mdDeleteById(id) {
       if (!DATA || !id) return;
       const d = DATA, meta = MD_META[MD_TAB];
@@ -2560,6 +3114,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         const nc = []; [...locked, ...sol.placed].forEach(b => { for(let p=b.startPeriod;p<b.startPeriod+b.dur;p++) nc.push({ lessonId:b.lessonId, subjectId:b.subjectId, teacherIds:b.teacherIds, classIds:b.classIds, roomIds:b.roomIds, dayIndex:b.dayIndex, periodIndex:p }); });
         UNPLACED_PATTERNS = {}; sol.unplaced.forEach(u => (UNPLACED_PATTERNS[u.lessonId]||=[]).push(u.dur));
         d.cards = nc; invalidateCache();
+        pushHistory("Generate dari Master Data");
         const pct = toPlace.length ? Math.round(100 * (toPlace.length - sol.unplaced.length) / toPlace.length) : 100;
         document.getElementById("statusText").textContent = `Master Data • ${d.cards.length} kartu • ${pct}% terpasang • kualitas ${sol.quality.score}/100`;
         render(); showToast(pct === 100 ? `🎉 Sempurna! ${locked.length + sol.placed.length} blok terpasang (100%) • Kualitas ${sol.quality.score}/100` : `Terpasang ${locked.length + sol.placed.length} blok (${pct}%) • ${sol.unplaced.length} di dock`, pct === 100 ? "ok" : "warn");
@@ -2631,6 +3186,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="print-btn" onclick="mdOpenModal('add')">➕ Tambah ${MD_META[MD_TAB].label}</button>
+              ${(MD_TAB==="class"||MD_TAB==="classroom")?`<button type="button" class="secondary" onclick="mdOpenBulkModal()" title="Buat banyak kelas/ruang sekaligus (mis. X 1–X 8)">🧩 Buat Massal</button>`:""}
               ${MD_TAB==="teacher"?`<button type="button" class="secondary" onclick="mdImportTeachersFromNip()">📥 Impor Guru dr NIP</button>`:""}
             </div>
           </div>
@@ -2816,6 +3372,7 @@ Muhammad Hudyatama Anshari, S.Pd |`;
         document.getElementById("kepsekNama").value = meta.kepsekNama || sk.kepsekNama || prof.kepsekNama;
         document.getElementById("kepsekNip").value = meta.kepsekNip || sk.kepsekNip || prof.kepsekNip;
       } catch {}
+      const gl = localStorage.getItem("asc_grid_layout_v1"); if (gl && document.getElementById("gridLayout")) document.getElementById("gridLayout").value = gl;
       if (localStorage.getItem("asc_ui_theme_v1")==="light") { document.body.classList.add("theme-light"); const tb=document.getElementById("themeBtn"); if(tb)tb.textContent="🌙"; }
       restoreWorkingData(); updateHeaderSchoolBadge(); syncTingkatDropdowns();
     }
@@ -2858,22 +3415,51 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       return html + `</table></div>` + buildKonversiFooter(d);
     }
 
+    function saveGridLayout() { const el = document.getElementById("gridLayout"); if (el) localStorage.setItem("asc_grid_layout_v1", el.value); }
     function renderGrid(d) {
       const mode=document.getElementById("modeSelect").value, ent=document.getElementById("entitySelect").value, q=document.getElementById("searchInput").value.trim().toLowerCase();
       const filtered = d.cards.filter(c => (mode==="class"?c.classIds.includes(ent):c.teacherIds.includes(ent)) && (!q||[d.subjects[c.subjectId]?.name,...c.teacherIds.map(i=>d.teachers[i]?.name),...c.classIds.map(i=>d.classes[i]?.name),...c.roomIds.map(i=>d.classrooms[i]?.name)].join(" ").toLowerCase().includes(q)));
       const periods = d.periods.length ? d.periods : buildDefaultPeriods(), bInfo = getBlockedSlotSet(d.days);
+      const layout = document.getElementById("gridLayout")?.value || localStorage.getItem("asc_grid_layout_v1") || "matrix";
+      if (layout === "daily") return renderGridDaily(d, mode, ent, filtered, bInfo, periods);
       let html = `<div class="table-wrap"><table id="mainTable"><thead><tr><th>Jam</th>${d.days.map(x=>`<th>${esc(x.name)}</th>`).join("")}</tr></thead><tbody>`;
       periods.forEach((p,pi) => {
         const pk = Number(p.num??p.period??p.id??(pi+1));
         html += `<tr><td><strong>${esc(p.name)}</strong><br><span class="muted">${esc(getPeriodWaktu(p,pk))}</span></td>`;
         d.days.forEach((_,di) => {
           const cc = filtered.filter(c=>c.dayIndex===di&&c.periodIndex===pk);
-          if (!cc.length && bInfo.showLabel && bInfo.set.has(`${di}|${pk}`) && !q) { html += `<td class="slot-upacara">${esc(bInfo.label)}</td>`; return; }
+          if (!cc.length && !q) {
+            const act = mode === "class" ? getSlotActivityLabel(di, pk, d.classes[ent]) : null;
+            if (act) { html += `<td class="slot-upacara" title="${esc(act)}">${bInfo.showLabel ? "🎯 " + esc(act) : "🎯"}</td>`; return; }
+            if (bInfo.showLabel && bInfo.set.has(`${di}|${pk}`)) { html += `<td class="slot-upacara">${esc(bInfo.label)}</td>`; return; }
+          }
           html += `<td>${cc.map(c=>`<div><strong>${esc(d.subjects[c.subjectId]?.short||c.subjectId)}</strong><br><span class="muted">${esc(c.teacherIds.map(i=>d.teachers[i]?.short||i).join(", "))} • ${esc(c.classIds.map(i=>d.classes[i]?.short||i).join(", "))}${c.roomIds.length?" • "+esc(c.roomIds.map(i=>d.classrooms[i]?.short||i).join(", ")):""}</span></div>`).join("<hr style='border-color:var(--border)'>")}</td>`;
         });
         html += `</tr>`;
       });
       return html + `</tbody></table></div>`;
+    }
+    /* ---- 📱 Tampilan Per Hari: daftar vertikal per hari, ramah layar HP ---- */
+    function renderGridDaily(d, mode, ent, cards, bInfo, periods) {
+      const wMap = getWaktuMap(), entObj = mode === "class" ? d.classes[ent] : d.teachers[ent];
+      let html = `<div class="grid-daily"><div class="gd-head"><span>📱 Jadwal Per Hari — <strong>${esc(entObj?.name || "—")}</strong></span><span class="muted" style="font-size:11px;">Geser ke bawah untuk hari berikutnya</span></div>`;
+      d.days.forEach((day, di) => {
+        html += `<div class="gd-day"><div class="gd-day-hdr">${esc(day.name)}</div>`;
+        periods.forEach((p, pi) => {
+          const pk = Number(p.num??p.period??p.id??(pi+1));
+          const cc = cards.filter(c => c.dayIndex === di && c.periodIndex === pk);
+          const act = mode === "class" ? getSlotActivityLabel(di, pk, entObj) : null;
+          let body, cls = "";
+          if (cc.length) {
+            body = cc.map(c => `<strong>${esc(d.subjects[c.subjectId]?.short || c.subjectId)}</strong><span class="gd-sub">${mode === "class" ? esc(c.teacherIds.map(i => d.teachers[i]?.short || i).join(", ")) : esc(c.classIds.map(i => d.classes[i]?.short || i).join(", "))}${c.roomIds.length ? " • " + esc(c.roomIds.map(i => d.classrooms[i]?.short || i).join(",")) : ""}</span>`).join("");
+          } else if (act) { body = `<span class="gd-act">🎯 ${esc(act)}</span>`; cls = " gd-off"; }
+          else if (bInfo.showLabel && bInfo.set.has(`${di}|${pk}`)) { body = `<span class="gd-act">${esc(bInfo.label)}</span>`; cls = " gd-off"; }
+          else { body = `<span class="muted">—</span>`; cls = " gd-off"; }
+          html += `<div class="gd-row${cls}"><span class="gd-jam">J${pk}<small>${esc(wMap[pk] || "")}</small></span><span class="gd-body">${body}</span></div>`;
+        });
+        html += `</div>`;
+      });
+      return html + `</div>`;
     }
 
     function renderLoad(d, rows) {
@@ -2885,6 +3471,144 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       if (!issues.length) return `<div class="kpi"><span class="pill pill-ok">Tidak ada bentrok atau pelanggaran waktu kosong terdeteksi.</span></div>`;
       return `<div class="table-wrap"><table id="mainTable"><thead><tr><th>Jenis</th><th>Entitas</th><th>Hari</th><th>Jam</th><th>Detail</th></tr></thead><tbody>` +
         issues.map(it=>`<tr><td><span class="pill ${(it.type.includes("Waktu Kosong")||it.type.includes("Terlarang"))?"pill-err":"pill-warn"}">${esc(it.type)}</span></td><td>${esc(it.entity)}</td><td>${esc(it.day)}</td><td style="text-align:center;">${esc(it.period)}</td><td>${it.cards.map(c=>`${esc(d.subjects[c.subjectId]?.short||c.subjectId)} (${esc(c.classIds.map(i=>d.classes[i]?.short||i).join(","))})`).join(" vs ")}</td></tr>`).join("") + `</tbody></table></div>`;
+    }
+
+    /* ---------------- 📅 KALENDER AKADEMIK & MINGGU EFEKTIF ---------------- */
+    function getCalendar() {
+      try { const c = JSON.parse(localStorage.getItem("asc_calendar_v1") || "null"); return (c && c.start && c.end) ? c : null; }
+      catch { return null; }
+    }
+    function parseCalHolidayLines(raw) {
+      const out = [];
+      (raw || "").split(/\r?\n/).forEach(line => {
+        const cols = line.split("|").map(s => s.trim());
+        if (cols.length < 2 || !cols[1]) return;
+        const label = cols[0] || "Libur";
+        const d1 = new Date(cols[1] + "T00:00:00"), d2 = new Date((cols[2] || cols[1]) + "T00:00:00");
+        if (isNaN(d1) || isNaN(d2)) return;
+        out.push({ label, start: cols[1], end: cols[2] || cols[1] });
+      });
+      return out;
+    }
+    function computeCalendarStats() {
+      const cal = getCalendar(); if (!cal) return null;
+      const sp = getSchoolProfile(), hariPerMinggu = Number(sp.hariCount) || 5;
+      const start = new Date(cal.start + "T00:00:00"), end = new Date(cal.end + "T00:00:00");
+      if (isNaN(start) || isNaN(end) || end < start) return null;
+      const inSchool = (dt) => { const dow = dt.getDay(); return dow >= 1 && dow <= hariPerMinggu; };
+      const holidays = cal.holidays || [];
+      const isHoliday = (dt) => holidays.some(h => { const hs = new Date(h.start + "T00:00:00"), he = new Date((h.end || h.start) + "T00:00:00"); return dt >= hs && dt <= he; });
+      let effDays = 0, holidayDays = 0;
+      for (let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 1)) {
+        if (!inSchool(dt)) continue;
+        if (isHoliday(dt)) holidayDays++; else effDays++;
+      }
+      const totalDays = Math.round((end - start) / 86400000) + 1;
+      const weeksTotal = Math.ceil(totalDays / 7);
+      const weeksEff = Math.round(effDays / hariPerMinggu * 10) / 10;
+      return { weeksTotal, weeksEff, effDays, holidayDays, hariPerMinggu };
+    }
+    function openCalendarModal() {
+      const modal = document.getElementById("calModal"), cal = getCalendar() || { start: "", end: "", holidays: [] };
+      const ta = getSchoolProfile().jenjang;
+      const n = new Date(), y = n.getMonth() + 1 >= 7 ? n.getFullYear() : n.getFullYear() - 1;
+      const holTxt = (cal.holidays || []).map(h => `${h.label} | ${h.start}${h.end && h.end !== h.start ? " | " + h.end : ""}`).join("\n");
+      modal.innerHTML = `<div class="md-modal" style="max-width:520px;">
+        <h3>📅 Kalender Akademik — ${esc(ta)}</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <label class="md-field">Semester Mulai<input type="date" id="calStart" value="${esc(cal.start || `${y}-07-13`)}" /></label>
+          <label class="md-field">Semester Selesai<input type="date" id="calEnd" value="${esc(cal.end || `${y + 1}-12-19`)}" /></label>
+        </div>
+        <label class="md-field" style="margin-top:8px;">Hari Libur / Tidak Efektif — satu per baris: <code>Label | YYYY-MM-DD | YYYY-MM-DD</code> (tanggal kedua opsional)
+          <textarea id="calHolidays" style="min-height:120px;font-family:ui-monospace,Consolas,monospace;font-size:12px;" placeholder="Libur Awal Ramadan | 2027-03-08 | 2027-03-12&#10;Cuti Bersama | 2027-04-02">${esc(holTxt)}</textarea></label>
+        <div class="muted" style="font-size:10.5px;margin-top:4px;">Minggu efektif dihitung dari hari sekolah (Senin–${hariCountLabel()}) dikurangi hari libur, lalu dibagi hari per minggu. Hasilnya tampil otomatis di tab 📈 Analisis.</div>
+        <div class="md-modal-foot"><button type="button" class="secondary" onclick="closeCalendarModal()">Batal</button><button type="button" class="print-btn" onclick="saveCalendarModal()">Simpan Kalender</button></div>
+      </div>`;
+      modal.style.display = "flex";
+    }
+    function hariCountLabel() { return (Number(getSchoolProfile().hariCount) || 5) === 6 ? "Sabtu" : "Jumat"; }
+    function closeCalendarModal() { const m = document.getElementById("calModal"); if (m) { m.style.display = "none"; m.innerHTML = ""; } }
+    function saveCalendarModal() {
+      const start = document.getElementById("calStart")?.value || "", end = document.getElementById("calEnd")?.value || "";
+      if (!start || !end) return alert("Isi tanggal mulai & selesai semester.");
+      const holidays = parseCalHolidayLines(document.getElementById("calHolidays")?.value || "");
+      localStorage.setItem("asc_calendar_v1", JSON.stringify({ start, end, holidays }));
+      closeCalendarModal(); render();
+      const st = computeCalendarStats();
+      showToast(st ? `📅 Tersimpan: ${st.weeksEff} minggu efektif dari ${st.weeksTotal} (${st.holidayDays} hari libur).` : "📅 Kalender tersimpan.", "ok");
+    }
+
+    /* ---------------- 📈 LAPORAN ANALISIS JADWAL (siap cetak) ---------------- */
+    function renderAnalysis(d) {
+      const q = computeScheduleQuality(d), tLoad = calcTeacherLoad(d), nDays = d.days.length;
+      const cal = computeCalendarStats();
+      const sp = getSchoolProfile(), wMap = getWaktuMap();
+      const tDay = {};
+      d.cards.forEach(c => c.teacherIds.forEach(t => { const k = `${t}|${c.dayIndex}`; tDay[k] = (tDay[k] || 0) + 1; }));
+      const guruRows = tLoad.map(t => {
+        const cnts = Array.from({ length: nDays }, (_, dd) => tDay[`${t.id}|${dd}`] || 0);
+        const active = cnts.filter(x => x > 0).length, tot = cnts.reduce((a, b) => a + b, 0), mx = Math.max(0, ...cnts);
+        const status = !tot ? "—" : (mx >= 7 ? "🔴 Padat" : (active <= 2 && tot >= 8 ? "🟡 Terkonsentrasi" : "🟢 Wajar"));
+        return { t, cnts, active, tot, mx, status };
+      }).filter(r => r.tot > 0 || r.t.planned > 0);
+      const clsRows = Object.values(d.classes).sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true })).map(c => {
+        const cnts = Array.from({ length: nDays }, (_, dd) => d.cards.filter(cd => cd.classIds.includes(c.id) && cd.dayIndex === dd).length);
+        return { c, cnts, tot: cnts.reduce((a, b) => a + b, 0) };
+      }).filter(r => r.tot > 0);
+      const dayTotals = Array.from({ length: nDays }, (_, dd) => d.cards.filter(c => c.dayIndex === dd).length);
+      const maxDay = Math.max(0, ...dayTotals), minDay = Math.min(...dayTotals.filter(x => x > 0).concat(0));
+
+      // Temuan otomatis
+      const findings = [];
+      const sortedGuru = guruRows.slice().sort((a, b) => b.tot - a.tot);
+      if (sortedGuru.length) {
+        const top = sortedGuru[0], low = sortedGuru[sortedGuru.length - 1];
+        findings.push(`Guru terbeban tertinggi: <strong>${esc(top.t.name)}</strong> — ${top.tot} JP/minggu (maks ${top.mx} JP/hari, ${top.active} hari aktif).`);
+        if (low.tot > 0 && low.t !== top.t) findings.push(`Guru paling ringan: <strong>${esc(low.t.name)}</strong> — ${low.tot} JP/minggu${low.t.planned && low.tot < low.t.planned ? ` (rencana ${low.t.planned} JP, ${low.t.planned - low.tot} belum terjadwal)` : ""}.`);
+        const padat = guruRows.filter(r => r.mx >= 7).length;
+        if (padat) findings.push(`${padat} guru memiliki hari dengan ≥7 JP — pertimbangkan tombol <strong>✨ Optimalkan Kualitas</strong> atau batas JP guru/hari di tab Generate.`);
+      }
+      if (clsRows.length) {
+        let worst = null;
+        clsRows.forEach(r => r.cnts.forEach((v, dd) => { if (v > 0 && (!worst || v > worst.v)) worst = { c: r.c, v, dd }; }));
+        if (worst) findings.push(`Kelas paling padat: <strong>${esc(worst.c.name)}</strong> pada <strong>${esc(d.days[worst.dd]?.name || "-")}</strong> (${worst.v} JP).`);
+        const idle = clsRows.filter(r => r.cnts.some(v => v === 0) && r.cnts.some(v => v > 0));
+        if (idle.length === 1) { const c0 = idle[0], dd = c0.cnts.findIndex(v => v === 0); findings.push(`Kelas <strong>${esc(c0.c.name)}</strong> kosong sepenuhnya pada ${esc(d.days[dd]?.name || "-")}.`); }
+      }
+      if (q.conflicts) findings.push(`⚠️ Terdapat <strong>${q.conflicts} bentrok/pelanggaran</strong> — periksa tab <strong>⚠️ Bentrok</strong>.`);
+      if (q.unplaced) findings.push(`${q.unplaced} blok pelajaran belum terpasang (ada di dock Master Jadwal).`);
+      if (q.gaps) findings.push(`${q.gaps} celah kosong di tengah hari (antara jam pertama & terakhir) — jalankan <strong>✨ Optimalkan Kualitas</strong> untuk merapatkan.`);
+      if (q.dup) findings.push(`${q.dup} pelajaran sama terjadwal 2× dalam sehari — jalankan <strong>✨ Optimalkan Kualitas</strong>.`);
+      if (!findings.length) findings.push("✅ Tidak ditemukan masalah: semua blok terpasang, tanpa bentrok, beban merata.");
+
+      const skorLabel = q.score >= 95 ? "Sangat Baik" : q.score >= 80 ? "Baik" : q.score >= 60 ? "Cukup" : "Perlu Perbaikan";
+      const maxJpShown = Math.max(1, ...guruRows.map(r => r.tot), ...clsRows.map(r => r.tot));
+      return `<div class="table-wrap"><table id="mainTable" style="border-collapse:collapse;width:100%;background:#fff;color:#0f172a;">
+        <thead><tr><th colspan="${nDays + 5}" style="padding:10px;border:none;">
+          <div style="font-size:15px;font-weight:800;text-align:center;">LAPORAN ANALISIS JADWAL PELAJARAN</div>
+          <div style="font-size:12px;text-align:center;">${esc(sp.namaSekolah)} • Tahun Pelajaran ${esc(getDefaultTahunAjaran())} • dicetak ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</div>
+          <div style="margin-top:4px;font-size:11.5px;text-align:center;">${cal ? `📅 Minggu Efektif: <strong>${cal.weeksEff} minggu</strong> dari ${cal.weeksTotal} minggu semester • ${cal.effDays} hari efektif (${cal.hariPerMinggu} hari/minggu) • ${cal.holidayDays} hari libur` : `📅 <em>Atur 📅 Kalender Akademik (tombol di header) untuk menghitung minggu efektif & hari efektif</em>`}</div>
+          <div style="margin-top:8px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:12px;">
+            <span>Skor Kualitas: <strong>${q.score}/100 (${skorLabel})</strong></span><span>Terpasang: <strong>${q.placedPct}%</strong> (${q.totalBlocks - q.unplaced}/${q.totalBlocks} blok)</span>
+            <span>Bentrok: <strong>${q.conflicts}</strong></span><span>Celah: <strong>${q.gaps}</strong></span><span>Total Kartu: <strong>${q.cards}</strong></span>
+          </div>
+        </th></tr>
+        <tr><th rowspan="2" style="border:1px solid #000;padding:6px;">Guru</th><th colspan="2" style="border:1px solid #000;padding:6px;">JP</th><th colspan="${nDays}" style="border:1px solid #000;padding:6px;">JP per Hari</th><th rowspan="2" style="border:1px solid #000;padding:6px;">Maks/Hari</th><th rowspan="2" style="border:1px solid #000;padding:6px;">Status</th></tr>
+        <tr><th style="border:1px solid #000;padding:6px;">Renc.</th><th style="border:1px solid #000;padding:6px;">Real.</th>${d.days.map(x => `<th style="border:1px solid #000;padding:6px;">${esc(x.short || x.name)}</th>`).join("")}</tr></thead>
+        <tbody>${guruRows.map(r => `<tr>
+          <td style="border:1px solid #000;padding:4px 8px;">${esc(r.t.name)}</td>
+          <td style="border:1px solid #000;text-align:center;">${r.t.planned}</td><td style="border:1px solid #000;text-align:center;font-weight:700;">${r.tot}</td>
+          ${r.cnts.map(v => `<td style="border:1px solid #000;text-align:center;${v >= 7 ? "background:#fee2e2;" : v === 0 ? "color:#94a3b8;" : ""}">${v || "·"}</td>`).join("")}
+          <td style="border:1px solid #000;text-align:center;font-weight:700;">${r.mx || "·"}</td>
+          <td style="border:1px solid #000;text-align:center;white-space:nowrap;">${r.status}</td></tr>`).join("")}
+        <tr><th colspan="${nDays + 5}" style="border:1px solid #000;padding:8px;text-align:left;background:#f1f5f9;">Kepadatan Kelas per Hari (JP)</th></tr>
+        ${clsRows.map(r => `<tr><td style="border:1px solid #000;padding:4px 8px;" colspan="3"><strong>${esc(r.c.name)}</strong></td>
+          ${r.cnts.map(v => `<td style="border:1px solid #000;text-align:center;${v >= 8 ? "background:#fee2e2;" : v === 0 ? "background:#f1f5f9;" : ""}">${v || "·"}</td>`).join("")}
+          <td style="border:1px solid #000;text-align:center;font-weight:700;">${r.tot}</td><td style="border:1px solid #000;text-align:center;">${Math.round(r.tot / nDays * 10) / 10}/hari</td></tr>`).join("")}
+        <tr><td colspan="${nDays + 5}" style="border:1px solid #000;padding:10px;">
+          <strong>Temuan &amp; Rekomendasi:</strong>
+          <ul style="margin:6px 0 0 18px;padding:0;line-height:1.55;">${findings.map(f => `<li>${f}</li>`).join("")}</ul>
+        </td></tr></tbody></table></div>`;
     }
 
     function getDefaultTahunAjaran() { const n=new Date(), y=n.getFullYear(), m=n.getMonth()+1; return m>=7?`${y}/${y+1}`:`${y-1}/${y}`; }
@@ -2987,12 +3711,13 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       if (activeTab==="konversi") c.innerHTML = renderKonversi(DATA);
       if (activeTab==="tugas") c.innerHTML = renderTugas(DATA);
       if (activeTab==="load") c.innerHTML = renderLoad(DATA, tLoad);
+      if (activeTab==="analysis") c.innerHTML = renderAnalysis(DATA);
       if (activeTab==="conflicts") c.innerHTML = renderConflicts(DATA, conflicts);
       if (document.getElementById("auditPanel").classList.contains("open")) renderAudit();
     }
 
     function getActiveTable() { return document.getElementById("konversiTable") || document.getElementById("tugasTable") || document.getElementById("mainTable"); }
-    function getExportBaseName() { return ({ konversi:"jadwal_matriks_konversi", tugas:"pembagian_tugas_mengajar", grid:"jadwal_grid", master:"master_jadwal", load:"beban_jam_guru", conflicts:"deteksi_bentrok" })[activeTab] || "pembagian_tugas_mengajar"; }
+    function getExportBaseName() { return ({ konversi:"jadwal_matriks_konversi", tugas:"pembagian_tugas_mengajar", grid:"jadwal_grid", master:"master_jadwal", load:"beban_jam_guru", analysis:"laporan_analisis_jadwal", conflicts:"deteksi_bentrok" })[activeTab] || "pembagian_tugas_mengajar"; }
     function downloadBlob(b, fn) { const u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download=fn; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1000); }
     function exportCSV() {
       const t = getActiveTable(); if (!t) return alert("Belum ada tabel untuk diekspor.");
@@ -3003,6 +3728,251 @@ Muhammad Hudyatama Anshari, S.Pd |`;
       const t = getActiveTable(); if (!t) return alert("Belum ada tabel untuk diekspor.");
       const html = `<html><head><meta charset="utf-8"><style>table{border-collapse:collapse;}th,td{border:1px solid #000;mso-number-format:"\\@";}</style></head><body>${t.outerHTML}</body></html>`;
       downloadBlob(new Blob([html], { type:"application/vnd.ms-excel;charset=utf-8;" }), `${getExportBaseName()}.xls`);
+    }
+
+    /* ---------------- 📤 EKSPOR BERBAGI: HTML Interaktif • SK Word • Kalender .ics ---------------- */
+    function openShareModal() {
+      const modal = document.getElementById("shareModal");
+      modal.innerHTML = `<div class="md-modal" style="max-width:560px;">
+        <h3>📤 Bagikan Jadwal</h3>
+        <div style="display:grid;gap:10px;">
+          <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
+            <span style="font-size:22px;">🌐</span>
+            <div style="flex:1;"><strong>HTML Interaktif (1 file)</strong><div class="muted" style="font-size:11px;">Kirim melalui WA/email — guru buka di HP tanpa install apa pun, bisa pilih Kartu Guru/Kelas.</div></div>
+            <button type="button" class="print-btn" onclick="exportShareHTML()">Unduh</button>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
+            <span style="font-size:22px;">📝</span>
+            <div style="flex:1;"><strong>SK Tugas — Word (.doc)</strong><div class="muted" style="font-size:11px;">Draf SK siap edit oleh staf TU di Microsoft Word / WPS / Google Docs.</div></div>
+            <button type="button" class="print-btn" onclick="exportSKWord()">Unduh</button>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
+            <span style="font-size:22px;">📆</span>
+            <div style="flex:1;"><strong>Kalender HP (.ics)</strong><div class="muted" style="font-size:11px;">Impor ke Google Calendar/HP — jadwal mengajar berulang tiap minggu + pengecualian hari libur.</div></div>
+            <button type="button" class="print-btn" onclick="exportICS()">Unduh</button>
+          </div>
+        </div>
+        <div class="md-modal-foot"><button type="button" class="secondary" onclick="closeShareModal()">Tutup</button></div>
+      </div>`;
+      modal.style.display = "flex";
+    }
+    function closeShareModal() { const m = document.getElementById("shareModal"); if (m) { m.style.display = "none"; m.innerHTML = ""; } }
+
+    /* 🌐 HTML interaktif mandiri */
+    function buildShareHTML() {
+      if (!DATA) return "";
+      const sp = getSchoolProfile(), bInfo = getBlockedSlotSet(DATA.days);
+      const payload = {
+        sekolah: sp.namaSekolah, jenjang: sp.jenjang, dicetak: new Date().toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric" }),
+        hari: DATA.days.map(d => d.name), waktu: getWaktuMap(), nPeriode: (DATA.periods.length || 12),
+        blocked: bInfo.showLabel ? [...bInfo.set].map(s => s) : [], blockedLabel: bInfo.label,
+        guru: Object.values(DATA.teachers).map(t => ({ id: t.id, n: t.name })),
+        kelas: Object.values(DATA.classes).map(c => ({ id: c.id, n: c.name })),
+        act: ACTIVITIES.map(a => ({ d: a.dayIndex, p1: a.p1, p2: a.p2, l: a.label, t: a.tingkat })),
+        kartu: DATA.cards.map(c => ({
+          d: c.dayIndex, p: c.periodIndex, s: DATA.subjects[c.subjectId]?.name || c.subjectId, ss: DATA.subjects[c.subjectId]?.short || "",
+          t: c.teacherIds.map(i => DATA.teachers[i]?.name || i), c: c.classIds.map(i => DATA.classes[i]?.name || i), r: c.roomIds.map(i => DATA.classrooms[i]?.short || "")
+        }))
+      };
+      const json = JSON.stringify(payload).replace(/</g, "\\u003c");
+      return `<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jadwal ${payload.sekolah}</title>
+<style>
+  :root { --acc:#0284c7; --bd:#cbd5e1; --mu:#64748b; }
+  * { box-sizing:border-box; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; margin:0; background:#f1f5f9; color:#0f172a; }
+  header { background:linear-gradient(135deg,#0284c7,#14b8a6); color:#fff; padding:14px 16px; }
+  header h1 { margin:0; font-size:17px; } header p { margin:2px 0 0; font-size:11.5px; opacity:.9; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; padding:10px 16px; background:#fff; border-bottom:1px solid var(--bd); position:sticky; top:0; z-index:5; }
+  select { padding:8px 10px; border-radius:8px; border:1px solid var(--bd); font-size:13px; background:#fff; max-width:48vw; }
+  .wrap { padding:12px 16px 30px; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; background:#fff; border-radius:10px; overflow:hidden; }
+  th, td { border:1px solid var(--bd); padding:6px 8px; font-size:11.5px; vertical-align:top; }
+  thead th { background:#e0f2fe; color:#0f172a; font-size:11px; }
+  th small { display:block; color:var(--mu); font-weight:500; font-size:9px; white-space:nowrap; }
+  td .s { font-weight:700; } td .m { color:var(--mu); font-size:10px; }
+  .off { background:#fef9c3; text-align:center; color:#92400e; font-weight:700; font-size:10px; }
+  .em { color:#cbd5e1; text-align:center; }
+  footer { text-align:center; color:var(--mu); font-size:10.5px; padding:0 16px 24px; }
+  @media (max-width:640px){ td,th{padding:4px 5px;font-size:10px;} td .m{font-size:8.5px;} }
+</style></head><body>
+<header><h1>📅 Jadwal ${payload.sekolah}</h1><p>${payload.jenjang} • dibagikan ${payload.dicetak} • SiJadwal Sekolah</p></header>
+<div class="bar"><select id="mode"><option value="teacher">👩‍🏫 Kartu Guru</option><option value="class">🏫 Kartu Kelas</option></select><select id="ent"></select></div>
+<div class="wrap" id="out"></div>
+<footer>Dokumen mandiri — data terlampir di dalam file, tanpa internet. Dibuat dengan <strong>SiJadwal Sekolah</strong>.</footer>
+<script>
+const D = ${json};
+const elM = document.getElementById("mode"), elE = document.getElementById("ent"), elO = document.getElementById("out");
+function fillEnt(){ const list = elM.value==="teacher" ? D.guru : D.kelas; elE.innerHTML = list.map(x=>'<option value="'+x.id+'">'+x.n+'</option>').join(""); draw(); }
+function act(d,p){ let a=null; D.act.forEach(x=>{ if(x.d===d && p>=x.p1 && p<=x.p2) a=x.l; }); return a; }
+function draw(){
+  const id = elE.value, isT = elM.value==="teacher";
+  const nm = isT ? (D.guru.find(g=>g.id===id)||{}).n : (D.kelas.find(k=>k.id===id)||{}).n;
+  const cards = D.kartu.filter(c => isT ? c.t.indexOf(nm)>=0 : c.c.indexOf(nm)>=0);
+  let h = "<table><thead><tr><th>Jam</th>"+D.hari.map(d=>"<th>"+d+"</th>").join("")+"</tr></thead><tbody>";
+  for(let p=1;p<=D.nPeriode;p++){
+    h += "<tr><td><strong>"+p+"</strong><small>"+(D.waktu[p]||"")+"</small></td>";
+    for(let d=0; d<D.hari.length; d++){
+      const cc = cards.filter(c=>c.d===d && c.p===p);
+      const gl = D.blocked.indexOf(d+"|"+p)>=0, ac = act(d,p);
+      if(cc.length) h += "<td>"+cc.map(c=>'<span class="s">'+(c.ss||c.s)+'</span><br><span class="m">'+(isT? c.c.join(", ") : c.t.join(", "))+(c.r.length?" • "+c.r.join(","):"")+'</span>').join("<hr style='border:none;border-top:1px solid #e2e8f0'>")+"</td>";
+      else if(ac) h += '<td class="off">🎯 '+ac+"</td>";
+      else if(gl) h += '<td class="off">'+D.blockedLabel+"</td>";
+      else h += '<td class="em">—</td>';
+    }
+    h += "</tr>";
+  }
+  elO.innerHTML = h + "</tbody></table>";
+}
+elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
+<\/script></body></html>`;
+    }
+    function exportShareHTML() {
+      if (!DATA) return alert("Belum ada jadwal untuk dibagikan.");
+      const html = buildShareHTML();
+      downloadBlob(new Blob([html], { type:"text/html;charset=utf-8" }), `Jadwal_${sanitizeFileName(getSchoolProfile().namaSekolah)}.html`);
+      showToast("🌐 HTML interaktif diunduh — kirim filenya via WA/email.", "ok");
+    }
+
+    /* 📝 SK versi Word (.doc) */
+    function skHtmlToText(html) {
+      return String(html || "")
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<\/(li|p|div)>/gi, "\n")
+        .replace(/<li[^>]*>/gi, "• ")
+        .replace(/<[^>]+>/g, "")
+        .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+        .replace(/\n{3,}/g, "\n\n").trim();
+    }
+    function buildSKDocHtml() {
+      const st = getSkState(), sp = getSchoolProfile();
+      const p1 = skHtmlToText(st.pertama || `Menugaskan guru dalam kegiatan proses belajar mengajar semester ${st.semesterJenis} Tahun Pelajaran ${st.tahunAjaran}, seperti dalam lampiran I pada keputusan ini.`);
+      const p2 = skHtmlToText(st.kedua || `Jadwal pelajaran semester ${st.semesterJenis} Tahun Pelajaran ${st.tahunAjaran} seperti dalam lampiran II dan lampiran III pada keputusan ini.`);
+      const p3 = skHtmlToText(st.ketiga || `Segala biaya yang timbul akibat dari pelaksanaan keputusan ini, dibebankan pada anggaran ${sp.namaSekolah}.`);
+      const p4 = skHtmlToText(st.keempat || "Keputusan ini berlaku sejak tanggal ditetapkan, dan apabila terdapat kekeliruan dalam keputusan ini, akan diadakan pembetulan kembali sebagaimana mestinya.");
+      const mengingat = (st.mengingat || "").replace(/<li[^>]*>/gi, "<li>").replace(/<\/li>/gi, "</li>");
+      const paras = (txt) => txt.split("\n").filter(Boolean).map(l => `<p style="margin:0 0 6pt;">${l}</p>`).join("");
+      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
+<head><meta charset="utf-8"><title>SK Pembagian Tugas Mengajar</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+<style>
+  @page { size:21cm 29.7cm; margin:2.54cm 2.54cm 2cm 3cm; }
+  body { font-family:"Times New Roman",serif; font-size:12pt; line-height:1.4; }
+  .kop { text-align:center; line-height:1.25; }
+  .kop .i1 { font-size:12pt; } .kop .i2 { font-size:14pt; font-weight:bold; }
+  .kop .nm { font-size:15pt; font-weight:bold; text-decoration:underline; }
+  .kop .al { font-size:9pt; }
+  .judul { text-align:center; font-weight:bold; margin-top:18pt; line-height:1.3; }
+  .sub { text-align:center; margin-top:10pt; line-height:1.5; }
+  table.sk { border-collapse:collapse; margin-top:12pt; }
+  table.sk td { vertical-align:top; padding:2pt 4pt 2pt 0; font-size:12pt; }
+  td.lbl { width:88pt; } td.col { width:10pt; }
+  ol { margin:0 0 0 18pt; padding:0; } ol li { margin-bottom:4pt; }
+  .ttd { margin-top:26pt; page-break-inside:avoid; }
+</style></head><body>
+<div class="kop">
+  <p class="i1">${esc(sp.instansi1)}</p>
+  <p class="i2">${esc(sp.instansi2)}</p>
+  <p class="nm">${esc(sp.namaSekolah.toUpperCase())}</p>
+  <p class="al">${esc(sp.alamat)}${sp.kontak ? " • " + esc(sp.kontak) : ""}${sp.email ? " • Pos-el: " + esc(sp.email) : ""}</p>
+</div>
+<div class="judul">KEPUTUSAN<br/>KEPALA ${esc(sp.namaSekolah.toUpperCase())}<br/>Nomor : ${esc(st.nomor)}</div>
+<div class="sub">TENTANG<br/><b>PEMBAGIAN TUGAS MENGAJAR<br/>SEMESTER ${esc(String(st.semesterJenis).toUpperCase())} TAHUN PELAJARAN ${esc(st.tahunAjaran)}</b></div>
+<p style="margin-top:12pt;">KEPALA ${esc(sp.namaSekolah.toUpperCase())},</p>
+<table class="sk">
+  <tr><td class="lbl">Menimbang</td><td class="col">:</td><td>${paras(skHtmlToText(st.menimbang))}</td></tr>
+  <tr><td class="lbl">Mengingat</td><td class="col">:</td><td><ol>${mengingat}</ol></td></tr>
+</table>
+<p style="margin-top:12pt;"><b>MEMUTUSKAN :</b></p>
+<table class="sk">
+  <tr><td class="lbl">Menetapkan</td><td class="col">:</td><td></td></tr>
+  <tr><td class="lbl">Pertama</td><td class="col">:</td><td>${paras(p1)}</td></tr>
+  <tr><td class="lbl">Kedua</td><td class="col">:</td><td>${paras(p2)}</td></tr>
+  <tr><td class="lbl">Ketiga</td><td class="col">:</td><td>${paras(p3)}</td></tr>
+  <tr><td class="lbl">Keempat</td><td class="col">:</td><td>${paras(p4)}</td></tr>
+</table>
+<div class="ttd">
+  <table><tr><td>Ditetapkan di</td><td>:</td><td>${esc(st.tempat)}</td></tr><tr><td>Pada tanggal</td><td>:</td><td>${esc(st.tanggal)}</td></tr></table>
+  <p style="margin:8pt 0 54pt;">Kepala Sekolah,</p>
+  <p style="margin:0;font-weight:bold;text-decoration:underline;">${esc(st.kepsekNama)}</p>
+  <p style="margin:0;">${esc(st.kepsekNip)}</p>
+</div>
+</body></html>`;
+    }
+    function exportSKWord() {
+      const html = buildSKDocHtml();
+      downloadBlob(new Blob(["\uFEFF" + html], { type:"application/msword;charset=utf-8" }), `SK_Pembagian_Tugas_${sanitizeFileName(getSchoolProfile().namaSekolah)}.doc`);
+      showToast("📝 SK versi Word (.doc) diunduh — bisa diedit di Word/WPS.", "ok");
+    }
+
+    /* 📆 Kalender .ics untuk HP guru */
+    function nextMondayIso(from) {
+      const d = from ? new Date(from + "T00:00:00") : new Date();
+      while (isNaN(d) || d.getDay() !== 1) d.setDate(d.getDate() + 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function icsPad(n) { return String(n).padStart(2, "0"); }
+    function buildICS(baseIso, scopeTeacherId = null) {
+      if (!DATA) return "";
+      const wMap = getWaktuMap(), cal = getCalendar();
+      const base = new Date(baseIso + "T00:00:00");
+      if (isNaN(base)) return "";
+      const dateOf = (dIdx) => { const dt = new Date(base); dt.setDate(base.getDate() + dIdx); return dt; };
+      const fmtDT = (dt, hhmm) => `${dt.getFullYear()}${icsPad(dt.getMonth() + 1)}${icsPad(dt.getDate())}T${String(hhmm).replace(".", "")}00`;
+      const parseW = (w) => ((w || "07.00-07.45").split("-"));
+      // hari libur sekolah (Senin–Jumat/Sabtu) → EXDATE
+      const hariPerMinggu = Number(getSchoolProfile().hariCount) || 5;
+      const exDates = [];
+      (cal?.holidays || []).forEach(h => {
+        const hs = new Date(h.start + "T00:00:00"), he = new Date((h.end || h.start) + "T00:00:00");
+        for (let dt = new Date(hs); dt <= he; dt.setDate(dt.getDate() + 1)) {
+          const dow = dt.getDay();
+          if (dow >= 1 && dow <= hariPerMinggu && dt >= base) exDates.push(new Date(dt));
+        }
+      });
+      const rrule = cal?.end ? `\nRRULE:FREQ=WEEKLY;UNTIL=${cal.end.replace(/-/g, "")}T235900` : "";
+      const cards = scopeTeacherId ? DATA.cards.filter(c => c.teacherIds.includes(scopeTeacherId)) : DATA.cards;
+      let out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SiJadwal Sekolah//ID", "CALSCALE:GREGORIAN"];
+      cards.forEach(c => {
+        const [w1, w2] = parseW(wMap[c.periodIndex]);
+        const dt = dateOf(c.dayIndex);
+        const subj = DATA.subjects[c.subjectId]?.name || c.subjectId;
+        const cls = c.classIds.map(i => DATA.classes[i]?.name || i).join(", ");
+        const guru = c.teacherIds.map(i => DATA.teachers[i]?.name || i).join(", ");
+        const sum = scopeTeacherId ? `${subj} — ${cls}` : `${subj} — ${cls} (${guru})`;
+        const loc = c.roomIds.map(i => DATA.classrooms[i]?.name || i).join(", ");
+        out.push("BEGIN:VEVENT");
+        out.push(`UID:${c.lessonId}-${c.dayIndex}-${c.periodIndex}@sijadwal`);
+        out.push(`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`);
+        out.push(`DTSTART:${fmtDT(dt, w1)}`);
+        out.push(`DTEND:${fmtDT(dt, w2)}`);
+        out.push(`SUMMARY:${sum}`);
+        if (loc) out.push(`LOCATION:${loc}`);
+        if (scopeTeacherId) out.push(`DESCRIPTION:Guru: ${guru}`);
+        if (rrule) {
+          out.push(rrule.trim());
+          const withTime = (d) => fmtDT(d, w1);
+          if (exDates.length) out.push(`EXDATE:${exDates.map(withTime).join(",")}`);
+        }
+        out.push("END:VEVENT");
+      });
+      out.push("END:VCALENDAR");
+      return out.join("\r\n");
+    }
+    function exportICS() {
+      if (!DATA) return alert("Belum ada jadwal untuk diekspor.");
+      const cal = getCalendar();
+      const def = cal?.start ? nextMondayIso(cal.start) : nextMondayIso();
+      const inp = (prompt(`Tanggal Senin minggu pertama jadwal (YYYY-MM-DD):`, def) || "").trim();
+      if (!inp) return;
+      const scoped = activeTab === "grid" && document.getElementById("modeSelect")?.value === "teacher";
+      const tId = scoped ? document.getElementById("entitySelect")?.value : null;
+      const ics = buildICS(inp, tId);
+      if (!ics) return alert("Tanggal tidak valid.");
+      const nm = tId ? sanitizeFileName(DATA.teachers[tId]?.name || "Guru") : "Semua_Guru";
+      downloadBlob(new Blob([ics], { type:"text/calendar;charset=utf-8" }), `Jadwal_${nm}.ics`);
+      showToast(`📆 Kalender .ics diunduh (${tId ? "khusus guru terpilih" : "semua guru"}${cal?.end ? ", berulang s/d akhir semester" : ""}).`, "ok");
     }
 function exportFullBackupJSON() {
       saveWorkingData();
