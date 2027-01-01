@@ -3924,11 +3924,12 @@
   .off { background:var(--off); text-align:center; color:var(--off-tx); font-weight:700; font-size:10px; }
   .em { color:var(--bd); text-align:center; }
   footer { text-align:center; color:var(--mu); font-size:10.5px; padding:0 16px 24px; }
-  @media (max-width:640px){ td,th{padding:4px 5px;font-size:10.5px;} td .m{font-size:9px;} }
   .print-title { display:none; }
+  .mob-tip { display:none; padding:8px 16px 0; color:var(--mu); font-size:11px; line-height:1.4; }
+  @media (max-width:640px){ td,th{padding:4px 5px;font-size:10.5px;} td .m{font-size:9px;} .mob-tip{ display:block; } }
   @media print {
     @page { size: A4 landscape; margin: 8mm; }
-    .bar, footer { display:none; }
+    .bar, footer, .mob-tip { display:none !important; }
     .print-title { display:block; text-align:center; font-size:13.5px; font-weight:700; margin:0 0 6px; }
     * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     html, html[data-theme="dark"] { --bg:#fff; --card:#fff; --tx:#0f172a; --mu:#5b6b81; --bd:#c3cfdd; --th:#e0f2fe; --off:#fef9c3; --off-tx:#92400e; }
@@ -3944,6 +3945,7 @@
   <button id="thBtn" type="button" onclick="toggleTheme()" title="Ganti mode Terang / Gelap">🌙</button>
   <button type="button" class="pr" onclick="printPDF()" title="Cetak / Simpan sebagai PDF — nama file PDF otomatis sesuai kartu yang sedang dipilih (Guru/Kelas)">🖨️ Cetak PDF</button>
 </div>
+<div class="mob-tip">ℹ️ Jika tombol Cetak tidak merespons, buka file ini di Chrome/Safari (⋮ → Buka di browser)</div>
 <div class="wrap" id="out"></div>
 <footer>Dokumen mandiri — data terlampir di dalam file, tanpa internet. Dibuat dengan <strong>SiJadwal Sekolah</strong>.</footer>
 <script>
