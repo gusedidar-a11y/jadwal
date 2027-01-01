@@ -4097,7 +4097,7 @@
         <div style="display:grid;gap:10px;">
           <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
             <span style="font-size:22px;">🌐</span>
-            <div style="flex:1;"><strong>HTML Interaktif (1 file)</strong><div class="muted" style="font-size:11px;">Kirim melalui WA/email — guru buka di HP tanpa install apa pun; pilih Kartu Guru/Kelas, mode gelap, &amp; 🖨️ menu Cetak PDF dengan nama file sesuai kartu yang sedang dipilih.</div></div>
+            <div style="flex:1;"><strong>HTML Interaktif (1 file)</strong><div class="muted" style="font-size:11px;">Kirim melalui WA/email — guru buka di HP tanpa install apa pun; pilih Kartu Guru/Kelas, mode gelap, 🖨️ Cetak PDF dengan nama file sesuai kartu, &amp; 🖼️ unduh PNG kualitas tinggi (3×) siap kirim ke grup WA.</div></div>
             <button type="button" class="print-btn" onclick="exportShareHTML()">Unduh</button>
           </div>
           <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
@@ -4181,6 +4181,7 @@
   <select id="ent"></select>
   <button id="thBtn" type="button" onclick="toggleTheme()" aria-label="Ganti tema terang/gelap" title="Ganti mode Terang / Gelap">🌙</button>
   <button type="button" class="pr" onclick="printPDF()" aria-label="Cetak PDF" title="Cetak / Simpan sebagai PDF — nama file PDF otomatis sesuai kartu yang sedang dipilih (Guru/Kelas)">🖨️ <span class="lbl">Cetak PDF</span></button>
+  <button type="button" class="pr" onclick="downloadPng()" aria-label="Unduh PNG" title="Unduh jadwal yang sedang dipilih sebagai gambar PNG kualitas tinggi — siap dikirim via WA tanpa harus buka file">🖼️ <span class="lbl">PNG</span></button>
 </div>
 <div class="mob-tip">ℹ️ Jika tombol Cetak tidak merespons, buka file ini di Chrome/Safari (⋮ → Buka di browser)</div>
 <div class="wrap" id="out"></div>
@@ -4198,6 +4199,89 @@ function printPDF(){
   document.title = String((isT ? "Kartu Guru " : "Kartu Kelas ") + (nm || "-") + " - Jadwal " + D.sekolah).replace(/[\\\\/:*?"<>|]+/g, " ").replace(/\\s+/g, " ").trim();
   window.print();
   window.addEventListener("afterprint", function(){ document.title = old; }, { once:true });
+}
+function downloadPng(){
+  var isT = elM.value==="teacher", id = elE.value;
+  var ent = (isT ? D.guru.find(function(g){ return g.id===id; }) : D.kelas.find(function(k){ return k.id===id; })) || {};
+  var nm = ent.n || "-";
+  var cards = D.kartu.filter(function(c){ return isT ? c.t.indexOf(nm)>=0 : c.c.indexOf(nm)>=0; });
+  var render = function(logoImg){
+    var S = 3, padX = 14; /* S=3 → render 3x (kualitas tinggi) */
+    var colJam = 62, colDay = 152, rowH = 64, hdrH = 40, footH = 30;
+    var logoH = logoImg ? 64 : 0, titleH = 92 + (logoH ? 14 : 0);
+    var N = D.hari.length, W = colJam + N*colDay, H = titleH + hdrH + D.nPeriode*rowH + footH;
+    var cv = document.createElement("canvas"); cv.width = W*S; cv.height = H*S;
+    var x = cv.getContext("2d"); x.scale(S, S);
+    var txt = "#0f172a", mut = "#5b6b81", grid = "#c3cfdd", thBg = "#e0f2fe", offBg = "#fef9c3", offTx = "#92400e";
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+    var tx0 = padX;
+    if (logoImg) { var lw = logoImg.width*(logoH/logoImg.height); x.drawImage(logoImg, padX, 14, lw, logoH); tx0 = padX + lw + 14; }
+    x.textAlign = "left"; x.textBaseline = "middle";
+    x.fillStyle = txt; x.font = "700 15px Arial, sans-serif";
+    x.fillText(isT ? "JADWAL MENGAJAR GURU" : "JADWAL PELAJARAN KELAS", tx0, 26);
+    x.font = "700 13px Arial, sans-serif"; x.fillText(nm, tx0, 46);
+    x.fillStyle = mut; x.font = "10.5px Arial, sans-serif";
+    x.fillText(D.sekolah + (D.jenjang ? " • " + D.jenjang : ""), tx0, 64);
+    x.font = "9.5px Arial, sans-serif"; x.fillText("dibagikan " + D.dicetak, tx0, 80);
+    var dayX = function(i){ return colJam + i*colDay; };
+    x.textAlign = "center";
+    x.fillStyle = thBg; x.fillRect(0, titleH, colJam, hdrH);
+    for (var i = 0; i < N; i++) x.fillRect(dayX(i), titleH, colDay - 1, hdrH);
+    x.fillStyle = txt; x.font = "700 11px Arial, sans-serif";
+    x.fillText("Jam", colJam/2, titleH + hdrH/2);
+    for (var i = 0; i < N; i++) x.fillText(D.hari[i], dayX(i) + colDay/2, titleH + hdrH/2);
+    for (var p = 1; p <= D.nPeriode; p++) {
+      var y0 = titleH + hdrH + (p - 1)*rowH;
+      if (p % 2 === 0) { x.fillStyle = "#f6f9fc"; x.fillRect(0, y0, W, rowH); }
+      x.fillStyle = txt; x.font = "700 12px Arial, sans-serif";
+      x.fillText(String(p), colJam/2, y0 + rowH/2 - 6);
+      x.fillStyle = mut; x.font = "9px Arial, sans-serif";
+      x.fillText(D.waktu[p] || "", colJam/2, y0 + rowH/2 + 9);
+      for (var d = 0; d < N; d++) {
+        var cx = dayX(d);
+        x.strokeStyle = grid; x.lineWidth = 1; x.strokeRect(cx + .5, y0 + .5, colDay - 1, rowH);
+        var cc = cards.filter(function(c){ return c.d===d && c.p===p; });
+        var gl = D.blocked.indexOf(d + "|" + p) >= 0, ac = act(d, p);
+        if (cc.length) {
+          var cy = y0 + rowH/2, mid = (cc.length + 1)/2;
+          for (var ci = 0; ci < cc.length; ci++) {
+            var c = cc[ci], off = (ci + 1 - mid)*22;
+            x.save(); x.beginPath(); x.rect(cx + 2, y0 + 2, colDay - 4, rowH - 4); x.clip();
+            x.fillStyle = txt; x.font = "700 11.5px Arial, sans-serif";
+            x.fillText(c.ss || c.s, cx + colDay/2, cy + off - 7);
+            x.fillStyle = mut; x.font = "9px Arial, sans-serif";
+            x.fillText((isT ? c.c.join(", ") : c.t.join(", ")) + (c.r.length ? " • " + c.r.join(",") : ""), cx + colDay/2, cy + off + 7);
+            x.restore();
+          }
+        } else {
+          var lbl = ac ? "🎯 " + ac : (gl ? D.blockedLabel : null);
+          if (lbl) {
+            x.fillStyle = offBg; x.fillRect(cx + 1, y0 + 1, colDay - 2, rowH - 2);
+            x.fillStyle = offTx; x.font = "700 10px Arial, sans-serif"; x.fillText(lbl, cx + colDay/2, y0 + rowH/2);
+          } else {
+            x.fillStyle = grid; x.font = "12px Arial, sans-serif"; x.fillText("—", cx + colDay/2, y0 + rowH/2);
+          }
+        }
+      }
+    }
+    x.strokeStyle = grid; x.strokeRect(.5, titleH + .5, W - 1, H - titleH - footH);
+    x.fillStyle = mut; x.font = "9.5px Arial, sans-serif"; x.textAlign = "center";
+    x.fillText("Dibuat dengan SiJadwal Sekolah", W/2, H - footH/2);
+    var now = new Date(), p2 = function(n){ return (n < 10 ? "0" : "") + n; };
+    var tgl = p2(now.getDate()) + "-" + p2(now.getMonth() + 1) + "-" + now.getFullYear(), jm = p2(now.getHours()) + "-" + p2(now.getMinutes());
+    var fn = ("Jadwal_" + nm + "_" + tgl + "_" + jm).replace(/[\\\\/:*?"<>|]+/g, " ").replace(/\\s+/g, " ").trim() + ".png";
+    cv.toBlob(function(blob){
+      var a = document.createElement("a"), url = URL.createObjectURL(blob);
+      a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 900);
+    }, "image/png");
+  };
+  if (D.logo) {
+    var im = new Image();
+    im.onload = function(){ render(im); };
+    im.onerror = function(){ render(null); };
+    im.src = D.logo;
+  } else render(null);
 }
 function fillEnt(){ const list = elM.value==="teacher" ? D.guru : D.kelas; elE.innerHTML = list.map(x=>'<option value="'+x.id+'">'+x.n+'</option>').join(""); draw(); }
 function act(d,p){ let a=null; D.act.forEach(x=>{ if(x.d===d && p>=x.p1 && p<=x.p2) a=x.l; }); return a; }
@@ -4347,7 +4431,7 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
             li([
               `<strong>📅 Jadwal Grid</strong>: per kelas/guru; pilih <strong>▦ Matriks</strong> atau <strong>📱 Per Hari</strong> (ramah HP); tombol <strong>🖼️ PNG</strong> mengunduh jadwal yang dipilih sebagai gambar — praktis untuk grup WA.`,
               `<strong>🪪 Kartu Jadwal</strong>: kartu siap cetak per guru/kelas.`,
-              `<strong>📤 Bagikan</strong> (header): 🌐 HTML interaktif 1 file (kirim via WA, guru buka di HP — ada mode terang/gelap), 📝 SK versi Word (.doc) untuk diedit TU, 📆 kalender .ics untuk HP guru (berulang mingguan + mengikuti hari libur kalender).`,
+              `<strong>📤 Bagikan</strong> (header): 🌐 HTML interaktif 1 file (kirim via WA, guru buka di HP — ada mode terang/gelap, tombol 🖨️ Cetak PDF &amp; 🖼️ PNG kualitas tinggi per kartu yang dipilih), 📝 SK versi Word (.doc) untuk diedit TU, 📆 kalender .ics untuk HP guru (berulang mingguan + mengikuti hari libur kalender).`,
               `Cetak: 🖨️ per halaman, atau <strong>📑 1 PDF</strong> — tekan tombolnya, centang dokumen yang mau digabung (SK + Tugas + Konversi, dll.), lalu tekan <strong>🖨️ Cetak</strong>. Tombol <strong>📝 DRAF</strong> (toolbar) menampilkan watermark "DRAF" pada semua hasil cetak/PDF/PNG saat review — matikan saat dokumen final.`
             ]),
             `${btn("Buka 📅 Jadwal Grid", "()=>switchTab('grid')", "print-btn")} ${btn("📤 Bagikan", "openShareModal")}`)}
