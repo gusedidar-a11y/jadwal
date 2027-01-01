@@ -1453,11 +1453,22 @@
       updatePrintPageOrientation(activeTab, false);
     }
     window.addEventListener("afterprint", cleanupBundlePrint);
+    function getActivePrintTitle() {
+      if (activeTab === "cards") return getCardPrintTitle(document.getElementById("cardsMode")?.value||"teacher", document.getElementById("cardsEntity")?.value||"ALL");
+      const sp = getSchoolProfile();
+      if (activeTab === "grid" && DATA) {
+        const ms = document.getElementById("modeSelect")?.value || "class", es = document.getElementById("entitySelect")?.value || "";
+        const ent = (ms === "teacher" ? DATA.teachers[es] : DATA.classes[es])?.name || "";
+        return sanitizeFileName((ms === "teacher" ? "Jadwal Guru" : "Jadwal Kelas") + (ent ? " " + ent : "") + " - " + sp.namaSekolah);
+      }
+      const names = { sk:"SK Pembagian Tugas Mengajar", tugas:"Pembagian Tugas Mengajar", grid:"Jadwal Grid", master:"Master Jadwal", konversi:"Matriks Konversi Jadwal", load:"Beban Jam Guru", analysis:"Laporan Analisis Jadwal", conflicts:"Deteksi Bentrok Jadwal" };
+      return sanitizeFileName((names[activeTab] || "Jadwal") + " - " + sp.namaSekolah);
+    }
     function printCurrent() {
       cleanupBundlePrint();
       if (!["sk","tugas","grid","konversi","cards","master"].includes(activeTab)) switchTab("konversi");
       else updatePrintPageOrientation(activeTab, false);
-      if (activeTab === "cards") document.title = getCardPrintTitle(document.getElementById("cardsMode")?.value||"teacher", document.getElementById("cardsEntity")?.value||"ALL");
+      document.title = getActivePrintTitle();
       setTimeout(() => window.print(), 60);
     }
     function printSingleCard(mode, id) {
@@ -3845,8 +3856,13 @@
         <div style="display:grid;gap:10px;">
           <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
             <span style="font-size:22px;">🌐</span>
-            <div style="flex:1;"><strong>HTML Interaktif (1 file)</strong><div class="muted" style="font-size:11px;">Kirim melalui WA/email — guru buka di HP tanpa install apa pun, bisa pilih Kartu Guru/Kelas.</div></div>
+            <div style="flex:1;"><strong>HTML Interaktif (1 file)</strong><div class="muted" style="font-size:11px;">Kirim melalui WA/email — guru buka di HP tanpa install apa pun; pilih Kartu Guru/Kelas, mode gelap, &amp; 🖨️ menu Cetak PDF dengan nama file sesuai kartu yang sedang dipilih.</div></div>
             <button type="button" class="print-btn" onclick="exportShareHTML()">Unduh</button>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
+            <span style="font-size:22px;">🖨️</span>
+            <div style="flex:1;"><strong>Cetak PDF — Tampilan Aktif</strong><div class="muted" style="font-size:11px;">Cetak / simpan tab yang sedang terbuka (Grid, Kartu, Tugas, Konversi, SK…) sebagai PDF — nama file otomatis sesuai pilihan yang aktif, mis. "Kartu Mengajar - Nama Guru".</div></div>
+            <button type="button" class="print-btn" onclick="sharePrintPDF()">Cetak</button>
           </div>
           <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
             <span style="font-size:22px;">📝</span>
@@ -3898,6 +3914,7 @@
   .bar { display:flex; gap:8px; flex-wrap:wrap; padding:10px 16px; background:var(--card); border-bottom:1px solid var(--bd); position:sticky; top:0; z-index:5; align-items:center; }
   select, button { padding:8px 10px; border-radius:8px; border:1px solid var(--bd); font-size:13px; background:var(--card); color:var(--tx); }
   select { max-width:46vw; } button { cursor:pointer; font-size:15px; line-height:1; padding:8px 11px; }
+  button.pr { font-size:12.5px; font-weight:600; }
   .wrap { padding:12px 16px 30px; overflow-x:auto; }
   table { border-collapse:collapse; width:100%; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 1px 3px rgba(2,6,23,.10); }
   th, td { border:1px solid var(--bd); padding:6px 8px; font-size:12px; vertical-align:top; font-variant-numeric:tabular-nums; }
@@ -3908,13 +3925,24 @@
   .em { color:var(--bd); text-align:center; }
   footer { text-align:center; color:var(--mu); font-size:10.5px; padding:0 16px 24px; }
   @media (max-width:640px){ td,th{padding:4px 5px;font-size:10.5px;} td .m{font-size:9px;} }
-  @media print { .bar, footer { display:none; } * { -webkit-print-color-adjust:exact; print-color-adjust:exact; } html, html[data-theme="dark"] { --bg:#fff; --card:#fff; --tx:#0f172a; --mu:#5b6b81; --bd:#c3cfdd; --th:#e0f2fe; --off:#fef9c3; --off-tx:#92400e; } table { box-shadow:none; } }
+  .print-title { display:none; }
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    .bar, footer { display:none; }
+    .print-title { display:block; text-align:center; font-size:13.5px; font-weight:700; margin:0 0 6px; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    html, html[data-theme="dark"] { --bg:#fff; --card:#fff; --tx:#0f172a; --mu:#5b6b81; --bd:#c3cfdd; --th:#e0f2fe; --off:#fef9c3; --off-tx:#92400e; }
+    table { box-shadow:none; font-size:10.5px; }
+    th, td { padding:4px 6px; }
+  }
 </style></head><body>
 <header><h1>📅 Jadwal ${payload.sekolah}</h1><p>${payload.jenjang} • dibagikan ${payload.dicetak} • SiJadwal Sekolah</p></header>
+<div class="print-title" id="printTitle"></div>
 <div class="bar">
   <select id="mode"><option value="teacher">👩‍🏫 Kartu Guru</option><option value="class">🏫 Kartu Kelas</option></select>
   <select id="ent"></select>
   <button id="thBtn" type="button" onclick="toggleTheme()" title="Ganti mode Terang / Gelap">🌙</button>
+  <button type="button" class="pr" onclick="printPDF()" title="Cetak / Simpan sebagai PDF — nama file PDF otomatis sesuai kartu yang sedang dipilih (Guru/Kelas)">🖨️ Cetak PDF</button>
 </div>
 <div class="wrap" id="out"></div>
 <footer>Dokumen mandiri — data terlampir di dalam file, tanpa internet. Dibuat dengan <strong>SiJadwal Sekolah</strong>.</footer>
@@ -3924,11 +3952,20 @@ const elM = document.getElementById("mode"), elE = document.getElementById("ent"
 function applyTheme(t){ document.documentElement.setAttribute("data-theme", t); if(elB) elB.textContent = t==="dark" ? "☀️" : "🌙"; try{ localStorage.setItem("asc_share_theme", t); }catch(e){} }
 function toggleTheme(){ var cur = document.documentElement.getAttribute("data-theme") || "light"; applyTheme(cur==="dark" ? "light" : "dark"); }
 (function(){ var sv = null; try{ sv = localStorage.getItem("asc_share_theme"); }catch(e){} var sysDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); applyTheme(sv==="dark"||sv==="light" ? sv : (sysDark ? "dark" : "light")); })();
+function printPDF(){
+  const isT = elM.value==="teacher", id = elE.value;
+  const nm = (isT ? (D.guru.find(g=>g.id===id)||{}) : (D.kelas.find(k=>k.id===id)||{})).n;
+  const old = document.title;
+  document.title = String((isT ? "Kartu Guru " : "Kartu Kelas ") + (nm || "-") + " - Jadwal " + D.sekolah).replace(/[\\\\/:*?"<>|]+/g, " ").replace(/\\s+/g, " ").trim();
+  window.print();
+  window.addEventListener("afterprint", function(){ document.title = old; }, { once:true });
+}
 function fillEnt(){ const list = elM.value==="teacher" ? D.guru : D.kelas; elE.innerHTML = list.map(x=>'<option value="'+x.id+'">'+x.n+'</option>').join(""); draw(); }
 function act(d,p){ let a=null; D.act.forEach(x=>{ if(x.d===d && p>=x.p1 && p<=x.p2) a=x.l; }); return a; }
 function draw(){
   const id = elE.value, isT = elM.value==="teacher";
   const nm = isT ? (D.guru.find(g=>g.id===id)||{}).n : (D.kelas.find(k=>k.id===id)||{}).n;
+  const pt = document.getElementById("printTitle"); if (pt) pt.textContent = (isT ? "KARTU GURU: " : "KARTU KELAS: ") + (nm || "-");
   const cards = D.kartu.filter(c => isT ? c.t.indexOf(nm)>=0 : c.c.indexOf(nm)>=0);
   let h = "<table><thead><tr><th>Jam</th>"+D.hari.map(d=>"<th>"+d+"</th>").join("")+"</tr></thead><tbody>";
   for(let p=1;p<=D.nPeriode;p++){
@@ -3953,6 +3990,12 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
       const html = buildShareHTML();
       downloadBlob(new Blob([html], { type:"text/html;charset=utf-8" }), `Jadwal_${sanitizeFileName(getSchoolProfile().namaSekolah)}.html`);
       showToast("🌐 HTML interaktif diunduh — kirim filenya via WA/email.", "ok");
+    }
+    function sharePrintPDF() {
+      closeShareModal();
+      if (!DATA) return alert("Belum ada jadwal untuk dicetak — buat jadwal terlebih dahulu (tab Hasil/Laporan).");
+      printCurrent();
+      showToast("🖨️ Dialog cetak dibuka — pilih tujuan \u201CSimpan sebagai PDF\u201D; nama file sudah sesuai pilihan aktif.", "ok");
     }
 
     /* ---------------- 🪄 SETUP CEPAT: profil + kurikulum + kelas + generate dalam 1 langkah ---------------- */
