@@ -19,13 +19,13 @@
     }
     * { box-sizing: border-box; }
     body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: var(--bg); color: var(--text); transition: background .2s, color .2s; }
-    header { padding: 12px 22px; background: var(--surface); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); box-shadow: var(--shadow); position: sticky; top: 0; z-index: 25; }
-    .brand-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .brand-logo { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg,#0284c7,#14b8a6); color: #fff; font-weight: 800; font-size: 16px; display: grid; place-items: center; flex-shrink: 0; }
-    .school-pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+    header { padding: 10px 16px; background: var(--surface); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); box-shadow: var(--shadow); position: sticky; top: 0; z-index: 25; }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand-logo { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg,#0284c7,#14b8a6); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; flex-shrink: 0; }
+    .school-pill { display: inline-flex; align-items: center; gap: 7px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent); color: var(--text); font-size: 11.5px; font-weight: 600; cursor: pointer; }
     .jenjang-badge { padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: var(--accent); color: #fff; }
-    .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 9px 22px; background: var(--surface); border-bottom: 1px solid var(--border); scrollbar-width: thin; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 22px; align-items: center; background: var(--card-2); border-bottom: 1px solid var(--border); }
+    .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 7px 16px; background: var(--surface); border-bottom: 1px solid var(--border); scrollbar-width: thin; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; align-items: center; background: var(--card-2); border-bottom: 1px solid var(--border); }
     input, select, button, textarea { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 13px; }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
     button { cursor: pointer; background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 600; transition: transform .08s, opacity .15s; }
@@ -46,8 +46,18 @@
     .step-no { display: inline-grid; place-items: center; min-width: 17px; height: 17px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 800; margin-right: 6px; }
     button.tab.active .step-no { background: rgba(255,255,255,.28); color: #fff; }
     /* Kelompok tombol header */
-    .hdr-group { display: inline-flex; align-items: center; gap: 6px; }
+    .hdr-group { display: inline-flex; align-items: center; gap: 5px; }
     .hdr-sep { width: 1px; height: 22px; background: var(--border); margin: 0 3px; }
+    /* Toolbar header ringkas — hemat ruang di semua ukuran layar; ≤900px tombol jadi ikon-saja */
+    #hdrBar { gap: 5px; }
+    #hdrBar .file-lbl { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer; font-weight: 600; }
+    #hdrBar button, #hdrBar select, #hdrBar .file-lbl { padding: 5px 9px; font-size: 12px; }
+    #hdrBar .lbl { white-space: nowrap; }
+    @media (max-width: 900px) {
+      #hdrBar .lbl { display: none; }
+      #hdrBar button, #hdrBar select, #hdrBar .file-lbl { padding: 6px 8px; font-size: 13px; }
+      #hdrBar .hdr-sep { margin: 0 1px; }
+    }
     /* Wizard langkah di beranda */
     .steps-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; }
     .step-card { display: flex; gap: 10px; align-items: flex-start; text-align: left; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: pointer; transition: transform .08s, border-color .15s, box-shadow .15s; }
@@ -373,35 +383,30 @@
         <div class="muted" id="statusText">Belum ada data jadwal (pilih jenjang SD/SMP/SMA/SMK atau muat XML)</div>
       </div>
     </div>
-    <div class="no-print" style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+    <div class="no-print" id="hdrBar" style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
       <span class="hdr-group" title="Impor & cadangan data">
-        <label class="secondary" style="display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--border);border-radius:8px;background:var(--card);cursor:pointer;font-size:12.5px;font-weight:600;" title="Impor jadwal aSc Timetables (.xml)">
-          📂 Buka XML <input type="file" id="xmlFile" accept=".xml" style="display:none;" />
-        </label>
-        <button type="button" class="secondary" onclick="exportFullBackupJSON()" title="Unduh seluruh database (Master Data, NIP, Waktu Kosong, SK, Jadwal)">💾 Backup DB</button>
-        <label class="secondary" style="display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--border);border-radius:8px;background:var(--card);cursor:pointer;font-size:12.5px;font-weight:600;" title="Pulihkan dari file Backup DB (.json)">
-          📥 Restore DB <input type="file" accept=".json" style="display:none;" onchange="importFullBackupJSON(this)" />
-        </label>
+        <label class="secondary file-lbl" for="xmlFile" title="Impor jadwal aSc Timetables (.xml)">📂 <span class="lbl">Buka XML</span><input type="file" id="xmlFile" accept=".xml" style="display:none;" /></label>
+        <button type="button" class="secondary" onclick="exportFullBackupJSON()" title="Unduh seluruh database (Master Data, NIP, Waktu Kosong, SK, Jadwal)">💾 <span class="lbl">Backup DB</span></button>
+        <label class="secondary file-lbl" title="Pulihkan dari file Backup DB (.json)">📥 <span class="lbl">Restore DB</span><input type="file" accept=".json" style="display:none;" onchange="importFullBackupJSON(this)" /></label>
       </span>
       <span class="hdr-sep"></span>
       <span class="hdr-group" title="Pengaturan sekolah & guru">
-        <button type="button" class="secondary" onclick="openProfileModal()" title="Jenjang, identitas sekolah, hari, batas jam & waktu per jam (isi otomatis)">🏫 Profil &amp; Jam</button>
-        <button type="button" class="secondary" onclick="togglePanel('nipPanel')" title="Daftar NIP & tugas tambahan guru">👥 NIP</button>
-        <button type="button" class="secondary" onclick="togglePanel('auditPanel')" title="Audit daftar NIP: kosong, kembar, format janggal">🧾 Audit</button>
-        <button type="button" class="secondary" onclick="openCalendarModal()" title="Semester & hari libur → hitung minggu efektif otomatis di tab Analisis">📅 Kalender</button>
-        <button type="button" class="secondary" onclick="openHelpModal()" title="Panduan penggunaan lengkap langkah demi langkah">❓ Petunjuk</button>
+        <button type="button" class="secondary" onclick="openProfileModal()" title="Jenjang, identitas sekolah, hari, batas jam & waktu per jam (isi otomatis)">🏫 <span class="lbl">Profil &amp; Jam</span></button>
+        <button type="button" class="secondary" onclick="togglePanel('nipPanel')" title="Daftar NIP & tugas tambahan guru">👥 <span class="lbl">NIP</span></button>
+        <button type="button" class="secondary" onclick="togglePanel('auditPanel')" title="Audit daftar NIP: kosong, kembar, format janggal">🧾 <span class="lbl">Audit</span></button>
+        <button type="button" class="secondary" onclick="openCalendarModal()" title="Semester & hari libur → hitung minggu efektif otomatis di tab Analisis">📅 <span class="lbl">Kalender</span></button>
+        <button type="button" class="secondary" onclick="openHelpModal()" title="Panduan penggunaan lengkap langkah demi langkah">❓ <span class="lbl">Petunjuk</span></button>
       </span>
       <span class="hdr-sep"></span>
       <span class="hdr-group" title="Ekspor & cetak">
-        <button type="button" class="secondary" onclick="exportCSV()" title="Unduh tabel aktif sebagai CSV">⬇️ CSV</button>
-        <button type="button" class="secondary" onclick="exportExcelHTML()" title="Unduh tabel aktif sebagai Excel (.xls)">⬇️ XLS</button>
-        <button type="button" class="secondary" onclick="openShareModal()" title="HTML interaktif untuk WA • SK versi Word • Kalender .ics untuk HP">📤 Bagikan</button>
+        <button type="button" class="secondary" onclick="exportCSV()" title="Unduh tabel aktif sebagai CSV">⬇️ <span class="lbl">CSV</span></button>
+        <button type="button" class="secondary" onclick="exportExcelHTML()" title="Unduh tabel aktif sebagai Excel (.xls)">📊 <span class="lbl">XLS</span></button>
+        <button type="button" class="secondary" onclick="openShareModal()" title="HTML interaktif untuk WA • SK versi Word • Kalender .ics untuk HP">📤 <span class="lbl">Bagikan</span></button>
         <select id="paperSizeSelect" title="Ukuran Kertas Cetak" onchange="savePaperSize(); updatePrintPageOrientation(activeTab);">
           <option value="A4">A4</option><option value="F4">F4</option>
         </select>
-        <button type="button" class="print-btn" onclick="printCurrent()" title="Cetak halaman/tab yang sedang aktif">🖨️ Cetak</button>
-        <button type="button" class="bundle-btn" onclick="printBundle()" title="Gabungkan SK, Pembagian Tugas & Konversi Jadwal dalam 1 PDF">📑 1 PDF</button>
-        <button type="button" class="secondary" onclick="togglePanel('bundlePanel')" title="Centang dokumen apa saja yang dimasukkan ke 1 PDF">Pilih Isi</button>
+        <button type="button" class="print-btn" onclick="printCurrent()" title="Cetak / simpan tab aktif sebagai PDF — nama file otomatis sesuai pilihan aktif">🖨️ <span class="lbl">Cetak</span></button>
+        <button type="button" class="bundle-btn" onclick="togglePanel('bundlePanel')" title="Pilih dokumen yang digabung (SK, Pembagian Tugas, Konversi, dll.), lalu cetak menjadi 1 file PDF">📑 <span class="lbl">1 PDF</span></button>
       </span>
       <span class="hdr-sep"></span>
       <button type="button" class="secondary" id="themeBtn" onclick="toggleTheme()" title="Ganti Tema Gelap / Terang">☀️</button>
@@ -420,7 +425,10 @@
           <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleGrid" onchange="saveBundlePrefs()" /> Jadwal Grid</label>
         </div>
       </div>
-      <button class="bundle-btn" onclick="printBundle()">Cetak Gabung PDF Sekarang</button>
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
+        <button type="button" class="print-btn" onclick="printBundle()" title="Cetak / simpan dokumen yang dicentang sebagai 1 file PDF gabungan">🖨️ <span class="lbl">Cetak</span></button>
+        <span class="muted" style="font-size:12px;">Centang dokumen di samping, lalu tekan <strong>🖨️ Cetak</strong>.</span>
+      </div>
     </div>
   </section>
 
@@ -1486,7 +1494,7 @@
     function printBundle() {
       const iSk = document.getElementById("chkBundleSk")?.checked ?? true, iTg = document.getElementById("chkBundleTugas")?.checked ?? true;
       const iKv = document.getElementById("chkBundleKonversi")?.checked ?? true, iCd = document.getElementById("chkBundleCards")?.checked ?? false, iGr = document.getElementById("chkBundleGrid")?.checked ?? false;
-      if (!iSk && !iTg && !iKv && !iCd && !iGr) return alert("Pilih minimal 1 dokumen di 'Isi PDF'.");
+      if (!iSk && !iTg && !iKv && !iCd && !iGr) return alert("Centang minimal 1 dokumen terlebih dahulu.");
       if ((iTg || iKv || iCd || iGr) && !DATA) return alert("Belum ada data jadwal.");
       const cl = document.getElementById("cardsLayout")?.value || "2col", cc = (cl === "1col" || cl === "1perPage") ? "bundle-cards-port" : "bundle-cards";
       const parts = [];
@@ -3860,11 +3868,6 @@
             <button type="button" class="print-btn" onclick="exportShareHTML()">Unduh</button>
           </div>
           <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
-            <span style="font-size:22px;">🖨️</span>
-            <div style="flex:1;"><strong>Cetak PDF — Tampilan Aktif</strong><div class="muted" style="font-size:11px;">Cetak / simpan tab yang sedang terbuka (Grid, Kartu, Tugas, Konversi, SK…) sebagai PDF — nama file otomatis sesuai pilihan yang aktif, mis. "Kartu Mengajar - Nama Guru".</div></div>
-            <button type="button" class="print-btn" onclick="sharePrintPDF()">Cetak</button>
-          </div>
-          <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px;">
             <span style="font-size:22px;">📝</span>
             <div style="flex:1;"><strong>SK Tugas — Word (.doc)</strong><div class="muted" style="font-size:11px;">Draf SK siap edit oleh staf TU di Microsoft Word / WPS / Google Docs.</div></div>
             <button type="button" class="print-btn" onclick="exportSKWord()">Unduh</button>
@@ -3911,10 +3914,11 @@
   body { font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif; margin:0; background:var(--bg); color:var(--tx); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; text-rendering:optimizeLegibility; transition:background .18s,color .18s; }
   header { background:linear-gradient(135deg,var(--acc),var(--acc2)); color:#fff; padding:14px 16px; }
   header h1 { margin:0; font-size:17px; letter-spacing:.01em; } header p { margin:2px 0 0; font-size:11.5px; opacity:.92; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; padding:10px 16px; background:var(--card); border-bottom:1px solid var(--bd); position:sticky; top:0; z-index:5; align-items:center; }
-  select, button { padding:8px 10px; border-radius:8px; border:1px solid var(--bd); font-size:13px; background:var(--card); color:var(--tx); }
-  select { max-width:46vw; } button { cursor:pointer; font-size:15px; line-height:1; padding:8px 11px; }
-  button.pr { font-size:12.5px; font-weight:600; }
+  .bar { display:flex; gap:6px; flex-wrap:nowrap; padding:7px 10px; background:var(--card); border-bottom:1px solid var(--bd); position:sticky; top:0; z-index:5; align-items:center; }
+  select, button { padding:6px 9px; border-radius:8px; border:1px solid var(--bd); font-size:12.5px; background:var(--card); color:var(--tx); line-height:1.25; min-width:0; }
+  button { cursor:pointer; font-size:14px; line-height:1; padding:7px 9px; }
+  button.pr { font-size:12px; font-weight:600; white-space:nowrap; }
+  #mode { flex:0 0 auto; } #ent { flex:1 1 auto; min-width:56px; max-width:420px; }
   .wrap { padding:12px 16px 30px; overflow-x:auto; }
   table { border-collapse:collapse; width:100%; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 1px 3px rgba(2,6,23,.10); }
   th, td { border:1px solid var(--bd); padding:6px 8px; font-size:12px; vertical-align:top; font-variant-numeric:tabular-nums; }
@@ -3926,7 +3930,7 @@
   footer { text-align:center; color:var(--mu); font-size:10.5px; padding:0 16px 24px; }
   .print-title { display:none; }
   .mob-tip { display:none; padding:8px 16px 0; color:var(--mu); font-size:11px; line-height:1.4; }
-  @media (max-width:640px){ td,th{padding:4px 5px;font-size:10.5px;} td .m{font-size:9px;} .mob-tip{ display:block; } }
+  @media (max-width:640px){ td,th{padding:4px 5px;font-size:10.5px;} td .m{font-size:9px;} .mob-tip{ display:block; } .bar{ gap:5px; padding:5px 8px; } select{ font-size:11.5px; padding:5px 7px; } button{ font-size:14px; padding:7px 9px; } button.pr{ font-size:14px; } .pr .lbl{ display:none; } header{ padding:9px 12px; } header h1{ font-size:15px; } header p{ font-size:10.5px; margin-top:1px; } .wrap{ padding:8px 10px 22px; } }
   @media print {
     @page { size: A4 landscape; margin: 8mm; }
     .bar, footer, .mob-tip { display:none !important; }
@@ -3940,10 +3944,10 @@
 <header><h1>📅 Jadwal ${payload.sekolah}</h1><p>${payload.jenjang} • dibagikan ${payload.dicetak} • SiJadwal Sekolah</p></header>
 <div class="print-title" id="printTitle"></div>
 <div class="bar">
-  <select id="mode"><option value="teacher">👩‍🏫 Kartu Guru</option><option value="class">🏫 Kartu Kelas</option></select>
+  <select id="mode"><option value="teacher">👩‍🏫 Guru</option><option value="class">🏫 Kelas</option></select>
   <select id="ent"></select>
-  <button id="thBtn" type="button" onclick="toggleTheme()" title="Ganti mode Terang / Gelap">🌙</button>
-  <button type="button" class="pr" onclick="printPDF()" title="Cetak / Simpan sebagai PDF — nama file PDF otomatis sesuai kartu yang sedang dipilih (Guru/Kelas)">🖨️ Cetak PDF</button>
+  <button id="thBtn" type="button" onclick="toggleTheme()" aria-label="Ganti tema terang/gelap" title="Ganti mode Terang / Gelap">🌙</button>
+  <button type="button" class="pr" onclick="printPDF()" aria-label="Cetak PDF" title="Cetak / Simpan sebagai PDF — nama file PDF otomatis sesuai kartu yang sedang dipilih (Guru/Kelas)">🖨️ <span class="lbl">Cetak PDF</span></button>
 </div>
 <div class="mob-tip">ℹ️ Jika tombol Cetak tidak merespons, buka file ini di Chrome/Safari (⋮ → Buka di browser)</div>
 <div class="wrap" id="out"></div>
@@ -3992,12 +3996,6 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
       const html = buildShareHTML();
       downloadBlob(new Blob([html], { type:"text/html;charset=utf-8" }), `Jadwal_${sanitizeFileName(getSchoolProfile().namaSekolah)}.html`);
       showToast("🌐 HTML interaktif diunduh — kirim filenya via WA/email.", "ok");
-    }
-    function sharePrintPDF() {
-      closeShareModal();
-      if (!DATA) return alert("Belum ada jadwal untuk dicetak — buat jadwal terlebih dahulu (tab Hasil/Laporan).");
-      printCurrent();
-      showToast("🖨️ Dialog cetak dibuka — pilih tujuan \u201CSimpan sebagai PDF\u201D; nama file sudah sesuai pilihan aktif.", "ok");
     }
 
     /* ---------------- 🪄 SETUP CEPAT: profil + kurikulum + kelas + generate dalam 1 langkah ---------------- */
@@ -4122,7 +4120,7 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
               `<strong>📅 Jadwal Grid</strong>: per kelas/guru; pilih <strong>▦ Matriks</strong> atau <strong>📱 Per Hari</strong> (ramah HP).`,
               `<strong>🪪 Kartu Jadwal</strong>: kartu siap cetak per guru/kelas.`,
               `<strong>📤 Bagikan</strong> (header): 🌐 HTML interaktif 1 file (kirim via WA, guru buka di HP — ada mode terang/gelap), 📝 SK versi Word (.doc) untuk diedit TU, 📆 kalender .ics untuk HP guru (berulang mingguan + mengikuti hari libur kalender).`,
-              `Cetak: 🖨️ per halaman, atau <strong>📑 1 PDF</strong> (SK + Tugas + Konversi gabung; atur isinya lewat "Pilih Isi").`
+              `Cetak: 🖨️ per halaman, atau <strong>📑 1 PDF</strong> — tekan tombolnya, centang dokumen yang mau digabung (SK + Tugas + Konversi, dll.), lalu tekan <strong>🖨️ Cetak</strong>.`
             ]),
             `${btn("Buka 📅 Jadwal Grid", "()=>switchTab('grid')", "print-btn")} ${btn("📤 Bagikan", "openShareModal")}`)}
           ${step("hp-laporan", "📊", "", "Laporan & Dokumen",
@@ -4422,5 +4420,3 @@ function exportFullBackupJSON() {
   </script>
 </body>
 </html>
-		  
-		  
