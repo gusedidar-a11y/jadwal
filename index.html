@@ -319,7 +319,8 @@
       .bundle-section:not(:last-child) { break-after: page; page-break-after: always; }
       .bundle-sk, .bundle-cards-port { page: sk_portrait; zoom: 1; }
       .bundle-tugas, .bundle-konversi, .bundle-grid { page: lampiran_landscape; zoom: 0.92; }
-      .bundle-cards { page: lampiran_landscape; zoom: 1; }
+      .bundle-cards, .bundle-analysis { page: lampiran_landscape; zoom: 1; }
+      .bundle-load { page: sk_portrait; zoom: 1; }
       .table-wrap, .master-wrap { border: none; overflow: visible; max-height: none; background: #fff; }
       .master-table th, .master-table td { font-size: 6px; border-color: #000; }
       .master-block { font-size: 6px; height: 18px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -385,7 +386,7 @@
     <div class="no-print" id="hdrBar" style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
       <span class="hdr-group" title="Impor & cadangan data">
         <label class="secondary file-lbl" for="xmlFile" title="Impor jadwal aSc Timetables (.xml)">📂 <span class="lbl">Buka XML</span><input type="file" id="xmlFile" accept=".xml" style="display:none;" /></label>
-        <button type="button" class="secondary" onclick="exportFullBackupJSON()" title="Unduh seluruh database (Master Data, NIP, Waktu Kosong, SK, Jadwal)">💾 <span class="lbl">Backup DB</span></button>
+        <button type="button" class="secondary" id="btnBackupDb" onclick="exportFullBackupJSON()" title="Unduh seluruh database (Master Data, NIP, Waktu Kosong, SK, Jadwal)">💾 <span class="lbl">Backup DB</span><span class="pill" id="backupAgeBadge" style="display:none;font-size:9.5px;padding:0 6px;margin-left:5px;"></span></button>
         <label class="secondary file-lbl" title="Pulihkan dari file Backup DB (.json)">📥 <span class="lbl">Restore DB</span><input type="file" accept=".json" style="display:none;" onchange="importFullBackupJSON(this)" /></label>
       </span>
       <span class="hdr-sep"></span>
@@ -422,6 +423,8 @@
           <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleKonversi" checked onchange="saveBundlePrefs()" /> Konversi Jadwal (Lampiran II) — Landscape</label>
           <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleCards" onchange="saveBundlePrefs()" /> Kartu Jadwal</label>
           <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleGrid" onchange="saveBundlePrefs()" /> Jadwal Grid</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleAnalysis" onchange="saveBundlePrefs()" /> Laporan Analisis — Landscape</label>
+          <label style="display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="chkBundleLoad" onchange="saveBundlePrefs()" /> Beban Guru — Portrait</label>
         </div>
       </div>
       <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
@@ -655,7 +658,7 @@
     function getSchoolProfile() {
       const defaults = {
         jenjang: "SMK", instansi1: "PEMERINTAH PROVINSI ...", instansi2: "DINAS PENDIDIKAN",
-        namaSekolah: "SEKOLAH ANDA", alamat: "Jalan Pendidikan No. 1",
+        namaSekolah: "SEKOLAH ANDA", alamat: "Jalan Pendidikan No. 1", logo: "",
         kontak: "Kode Pos ..., Telepon ..., Laman https://...", email: "info@sekolah.sch.id",
         kota: "Purworejo", hariCount: 5, waktuPerJam: { ...DEFAULT_WAKTU },
         kepsekNama: document.getElementById("kepsekNama")?.value.trim() || "Kepala Sekolah",
@@ -717,6 +720,34 @@
       });
     }
     const AUTOFILL_JAM_DEFAULTS = { SD:{dur:35,b1:[4,15],b2:[8,20]}, MI:{dur:35,b1:[4,15],b2:[8,20]}, SMP:{dur:40,b1:[4,20],b2:[7,30]}, "MTs":{dur:40,b1:[4,20],b2:[7,30]}, SMA:{dur:45,b1:[4,15],b2:[7,15]}, MA:{dur:45,b1:[4,15],b2:[7,15]}, SMK:{dur:45,b1:[4,15],b2:[7,15]} };
+    /* ---- 🏫 Logo sekolah (tampil di SK, kartu, lampiran, analisis, HTML Bagikan) ---- */
+    let PROF_LOGO_PENDING; // undefined = tidak diubah; string = dataURL baru; "" = hapus
+    function previewSchoolLogo(inp) {
+      const f = inp.files?.[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 200 / img.height), w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+          const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          PROF_LOGO_PENDING = cv.toDataURL("image/png");
+          const pv = document.getElementById("profLogoPreview"); if (pv) { pv.src = PROF_LOGO_PENDING; pv.style.display = ""; }
+          const rm = document.getElementById("profLogoRemove"); if (rm) rm.style.display = "";
+          showToast("Logo siap — klik Simpan Profil untuk menerapkan.", "ok");
+        };
+        img.onerror = () => showToast("File bukan gambar yang valid.", "warn");
+        img.src = r.result;
+      };
+      r.readAsDataURL(f);
+    }
+    function removeSchoolLogo() {
+      PROF_LOGO_PENDING = "";
+      const pv = document.getElementById("profLogoPreview"); if (pv) { pv.removeAttribute("src"); pv.style.display = "none"; }
+      const rm = document.getElementById("profLogoRemove"); if (rm) rm.style.display = "none";
+      showToast("Logo akan dihapus setelah Simpan Profil.", "warn");
+    }
+    function schoolLogoImg(h, style = "") { const l = getSchoolProfile().logo; return l ? `<img class="school-logo" src="${esc(l)}" alt="Logo sekolah" style="height:${h}px;object-fit:contain;${style}" />` : ""; }
     function openProfileModal() {
       const sp = getSchoolProfile(), modal = document.getElementById("profileModal");
       const timeRows = Array.from({ length: 12 }, (_, i) => {
@@ -743,6 +774,14 @@
         <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;">
           <label class="md-field">Jenjang<select id="prof_jenjang" onchange="setAutoFillDefaultsFromJenjang()">${JENJANG_OPTIONS.map(j => `<option value="${j}"${sp.jenjang===j?" selected":""}>${j}</option>`).join("")}</select></label>
           <label class="md-field">Nama Sekolah<input type="text" id="prof_namaSekolah" required value="${esc(sp.namaSekolah)}" /></label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:center;margin-top:10px;">
+          <label class="md-field">Logo Sekolah<input type="file" id="prof_logo" accept="image/*" onchange="previewSchoolLogo(this)" title="Tampil di kop SK, Kartu Jadwal, Lampiran & Laporan Analisis — otomatis dikecilkan (maks 200px)" /></label>
+          <div style="display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:wrap;">
+            <img id="profLogoPreview" alt="Logo sekolah" ${sp.logo?`src="${esc(sp.logo)}"`:""} style="height:56px;object-fit:contain;${sp.logo?"":"display:none;"}" />
+            <button type="button" class="secondary" id="profLogoRemove" style="${sp.logo?"":"display:none;"}" onclick="removeSchoolLogo()">🗑 Hapus Logo</button>
+            <span class="muted" style="font-size:10.5px;">Tampil di kop SK, kartu jadwal, lampiran &amp; laporan analisis.</span>
+          </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <label class="md-field">Kop Baris 1 (Pemda/Yayasan)<input type="text" id="prof_instansi1" value="${esc(sp.instansi1)}" /></label>
@@ -821,8 +860,10 @@
         kepsekNama: document.getElementById("prof_kepsekNama").value.trim() || "Kepala Sekolah",
         kepsekNip: document.getElementById("prof_kepsekNip").value.trim() || "NIP. -",
         hariCount: Number(document.getElementById("prof_hariCount").value) || 5,
+        logo: PROF_LOGO_PENDING !== undefined ? PROF_LOGO_PENDING : (getSchoolProfile().logo || ""),
         waktuPerJam
       };
+      PROF_LOGO_PENDING = undefined;
       localStorage.setItem("asc_school_profile_v1", JSON.stringify(sp));
       const lv = document.getElementById("prof_dayLimits").value.trim();
       if (lv && document.getElementById("batasHariKonversi")) { document.getElementById("batasHariKonversi").value = lv; saveDayLimits(); }
@@ -1408,7 +1449,8 @@
       localStorage.setItem("asc_bundle_prefs_v1", JSON.stringify({
         sk: !!document.getElementById("chkBundleSk")?.checked, tugas: !!document.getElementById("chkBundleTugas")?.checked,
         konversi: !!document.getElementById("chkBundleKonversi")?.checked, cards: !!document.getElementById("chkBundleCards")?.checked,
-        grid: !!document.getElementById("chkBundleGrid")?.checked
+        grid: !!document.getElementById("chkBundleGrid")?.checked,
+        analysis: !!document.getElementById("chkBundleAnalysis")?.checked, load: !!document.getElementById("chkBundleLoad")?.checked
       }));
     }
     function updatePrintPageOrientation(tab, isBundle = false) {
@@ -1476,8 +1518,9 @@
     function printBundle() {
       const iSk = document.getElementById("chkBundleSk")?.checked ?? true, iTg = document.getElementById("chkBundleTugas")?.checked ?? true;
       const iKv = document.getElementById("chkBundleKonversi")?.checked ?? true, iCd = document.getElementById("chkBundleCards")?.checked ?? false, iGr = document.getElementById("chkBundleGrid")?.checked ?? false;
-      if (!iSk && !iTg && !iKv && !iCd && !iGr) return alert("Centang minimal 1 dokumen terlebih dahulu.");
-      if ((iTg || iKv || iCd || iGr) && !DATA) return alert("Belum ada data jadwal.");
+      const iAn = document.getElementById("chkBundleAnalysis")?.checked ?? false, iLd = document.getElementById("chkBundleLoad")?.checked ?? false;
+      if (!iSk && !iTg && !iKv && !iCd && !iGr && !iAn && !iLd) return alert("Centang minimal 1 dokumen terlebih dahulu.");
+      if ((iTg || iKv || iCd || iGr || iAn || iLd) && !DATA) return alert("Belum ada data jadwal.");
       const cl = document.getElementById("cardsLayout")?.value || "2col", cc = (cl === "1col" || cl === "1perPage") ? "bundle-cards-port" : "bundle-cards";
       const parts = [];
       if (iSk) parts.push(`<section class="bundle-section bundle-sk">${renderSK()}</section>`);
@@ -1485,6 +1528,8 @@
       if (iKv) parts.push(`<section class="bundle-section bundle-konversi">${renderKonversi(DATA)}</section>`);
       if (iCd) parts.push(`<section class="bundle-section ${cc}">${renderCardsView(DATA)}</section>`);
       if (iGr) parts.push(`<section class="bundle-section bundle-grid">${renderGrid(DATA)}</section>`);
+      if (iAn) parts.push(`<section class="bundle-section bundle-analysis">${renderAnalysis(DATA)}</section>`);
+      if (iLd) parts.push(`<section class="bundle-section bundle-load"><div style="font-size:15px;font-weight:800;text-align:center;background:#fff;color:#0f172a;padding:8px 0 4px;">REKAP BEBAN JAM GURU (RENCANA vs TERJADWAL)</div>${renderLoad(DATA, calcTeacherLoad(DATA))}</section>`);
       document.getElementById("printBundle").innerHTML = parts.join("");
       document.body.classList.add("printing-bundle"); updatePrintPageOrientation(activeTab, true); setTimeout(() => window.print(), 80);
     }
@@ -3334,7 +3379,7 @@
           metaH = `<div class="sc-meta"><div><strong>Kelas:</strong> ${esc(ent.name)}</div><div><strong>Total JP:</strong> ${jp} JP</div></div>`;
           footH = `<div class="sc-foot"><span>Tahun Pelajaran ${esc(st.tahunAjaran)}</span><span>${esc(sp.namaSekolah)}</span></div>`;
         }
-        return `<article class="schedule-card"><div class="sc-head"><div><div class="sc-head-title">${mode==="teacher"?"Kartu Jadwal Mengajar Guru":"Kartu Jadwal Pelajaran Kelas"}</div><div class="sc-head-sub">${esc(sp.namaSekolah)} • Semester ${esc(st.semesterJenis)} ${esc(st.tahunAjaran)}</div></div>
+        return `<article class="schedule-card"><div class="sc-head"><div style="display:flex;align-items:center;gap:8px;">${schoolLogoImg(32)}<div><div class="sc-head-title">${mode==="teacher"?"Kartu Jadwal Mengajar Guru":"Kartu Jadwal Pelajaran Kelas"}</div><div class="sc-head-sub">${esc(sp.namaSekolah)} • Semester ${esc(st.semesterJenis)} ${esc(st.tahunAjaran)}</div></div></div>
           <div style="display:flex;gap:6px;align-items:center;"><button type="button" class="print-btn no-print" style="padding:3px 8px;font-size:11px;" onclick="printSingleCard('${mode}','${esc(ent.id)}')">Cetak PDF</button><div class="sc-badge">${esc(ent.short||ent.name)}</div></div></div>
           ${metaH}<table class="sc-table"><colgroup><col style="width:38px;"><col style="width:76px;">${days.map(()=>"<col>").join("")}</colgroup><thead><tr><th>Jam</th><th>Waktu</th>${days.map(x=>`<th>${esc(x.name)}</th>`).join("")}</tr></thead><tbody>
           ${visP.map((p,pi)=>{ const pk=Number(p.num??p.period??p.id??(pi+1)); return `<tr><td><strong>${esc(p.name||p.period||(pi+1))}</strong></td><td style="white-space:nowrap;">${esc(getPeriodWaktu(p,pk))}</td>${days.map((_,di)=>{
@@ -3348,7 +3393,7 @@
 
     function buildLampiranHeaderHtml(key, l1, l2, cls, onInp) {
       const st = getSkState();
-      return `<div class="doc-header${cls?" "+cls:""}"><div class="doc-lampiran-wrap"><table class="doc-lampiran">
+      return `<div class="doc-header${cls?" "+cls:""}">${schoolLogoImg(36, "float:left;margin:0 8px 2px 0;")}<div class="doc-lampiran-wrap"><table class="doc-lampiran">
         <tr><td colspan="3" contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateSkField('${key}',this.innerText.trim(),true)">${esc(st[key])}</td></tr>
         <tr><td class="lbl">Nomor</td><td class="col">:</td><td contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateSkField('nomor',this.innerText.trim(),true)">${esc(st.nomor)}</td></tr>
         <tr><td class="lbl">Tanggal</td><td class="col">:</td><td contenteditable="true" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" oninput="updateSkField('tanggal',this.innerText.trim(),true)">${esc(st.tanggal)}</td></tr>
@@ -3476,7 +3521,7 @@
       const sj=localStorage.getItem("asc_judul_rekap_v1"); if(sj&&document.getElementById("judulRekap")) document.getElementById("judulRekap").value=sj;
       const skv=localStorage.getItem("asc_judul_konversi_v1"); if(skv&&document.getElementById("judulKonversi")) document.getElementById("judulKonversi").value=skv;
       const sp=localStorage.getItem("asc_paper_size_v1"); if(sp&&document.getElementById("paperSizeSelect")) document.getElementById("paperSizeSelect").value=sp;
-      try { const bp=JSON.parse(localStorage.getItem("asc_bundle_prefs_v1")||"{}"); ["Sk","Tugas","Konversi","Cards","Grid"].forEach(k=>{const v=bp[k.toLowerCase()];if(typeof v==="boolean")document.getElementById("chkBundle"+k).checked=v;}); } catch {}
+      try { const bp=JSON.parse(localStorage.getItem("asc_bundle_prefs_v1")||"{}"); ["Sk","Tugas","Konversi","Cards","Grid","Analysis","Load"].forEach(k=>{const v=bp[k.toLowerCase()];if(typeof v==="boolean")document.getElementById("chkBundle"+k).checked=v;}); } catch {}
       try {
         const meta=JSON.parse(localStorage.getItem("asc_konversi_meta_v1")||"{}"), sk=JSON.parse(localStorage.getItem("asc_sk_state_v1")||"{}"), prof=getSchoolProfile();
         document.getElementById("kotaTanggalKonversi").value = meta.kotaTanggal || `${prof.kota}, 30 Desember 2026`;
@@ -3486,6 +3531,10 @@
       const gl = localStorage.getItem("asc_grid_layout_v1"); if (gl && document.getElementById("gridLayout")) document.getElementById("gridLayout").value = gl;
       if (localStorage.getItem("asc_ui_theme_v1")==="light") { document.body.classList.add("theme-light"); const tb=document.getElementById("themeBtn"); if(tb)tb.textContent="🌙"; }
       restoreWorkingData(); updateHeaderSchoolBadge(); syncTingkatDropdowns();
+      updateBackupBadge();
+      let lastBk = null; try { lastBk = new Date(localStorage.getItem("asc_last_backup_v1") || ""); } catch {}
+      const bkAge = (lastBk && !isNaN(lastBk)) ? (Date.now() - lastBk.getTime()) / 86400000 : Infinity;
+      if (DATA && bkAge > 7) setTimeout(() => showToast(lastBk ? `Sudah ${Math.floor(bkAge)} hari sejak backup terakhir — klik 💾 Backup DB di header.` : "Data tersimpan hanya di browser ini & belum pernah di-backup — klik 💾 Backup DB di header.", "warn"), 1600);
     }
     function getDayMaxPeriod(dayName, limits, useL) {
       if (!useL) return Infinity;
@@ -3696,6 +3745,7 @@
       const maxJpShown = Math.max(1, ...guruRows.map(r => r.tot), ...clsRows.map(r => r.tot));
       return `<div class="table-wrap"><table id="mainTable" style="border-collapse:collapse;width:100%;background:#fff;color:#0f172a;">
         <thead><tr><th colspan="${nDays + 5}" style="padding:10px;border:none;">
+          ${schoolLogoImg(40, "display:block;margin:0 auto 4px;")}
           <div style="font-size:15px;font-weight:800;text-align:center;">LAPORAN ANALISIS JADWAL PELAJARAN</div>
           <div style="font-size:12px;text-align:center;">${esc(sp.namaSekolah)} • Tahun Pelajaran ${esc(getDefaultTahunAjaran())} • dicetak ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</div>
           <div style="margin-top:4px;font-size:11.5px;text-align:center;">${cal ? `📅 Minggu Efektif: <strong>${cal.weeksEff} minggu</strong> dari ${cal.weeksTotal} minggu semester • ${cal.effDays} hari efektif (${cal.hariPerMinggu} hari/minggu) • ${cal.holidayDays} hari libur` : `📅 <em>Atur 📅 Kalender Akademik (tombol di header) untuk menghitung minggu efektif & hari efektif</em>`}</div>
@@ -3735,6 +3785,31 @@
       };
       try { return { ...def, ...JSON.parse(localStorage.getItem("asc_sk_state_v1")||"{}") }; } catch { return def; }
     }
+    /* ---- 🔢 Nomor SK otomatis (pola + counter tersimpan, reset tiap tahun ajaran) ---- */
+    function getSkNomorState() {
+      const def = { pattern: "423.5 / {no} / {tahun}", counter: 0, year: "" };
+      try { return { ...def, ...JSON.parse(localStorage.getItem("asc_sk_nomor_v1") || "{}") }; } catch { return def; }
+    }
+    function saveSkNomorState(ns) { localStorage.setItem("asc_sk_nomor_v1", JSON.stringify(ns)); }
+    function saveSkNomorPattern(v) { const ns = getSkNomorState(); ns.pattern = (v || "").trim() || "423.5 / {no} / {tahun}"; saveSkNomorState(ns); }
+    function nextSkNomor() {
+      const st = getSkState(), ns = getSkNomorState(), ta = st.tahunAjaran || getDefaultTahunAjaran();
+      if (ns.year !== ta) { ns.year = ta; ns.counter = 0; }
+      if (!ns.counter) { // coba ambil nomor urut dari nomor saat ini bila cocok dengan pola
+        const parts = ns.pattern.split(/\{no\}/i);
+        if (parts.length === 2) {
+          const head = parts[0], tail = parts[1].replace(/\{tahun\}/gi, String(ta)), cur = String(st.nomor || "");
+          if (head && cur.startsWith(head) && tail && cur.endsWith(tail)) {
+            const n = Number(cur.slice(head.length, cur.length - tail.length).replace(/\D/g, ""));
+            if (n > 0) ns.counter = n;
+          }
+        }
+      }
+      ns.counter += 1; saveSkNomorState(ns);
+      const nomor = ns.pattern.replace(/\{no\}/gi, String(ns.counter)).replace(/\{tahun\}/gi, ta);
+      updateSkField("nomor", nomor); updateSkField("nomor", nomor, true);
+      showToast(`Nomor SK: ${nomor} (urut ke-${ns.counter}).`, "ok");
+    }
     function updateSkField(k, v, inl=false) {
       const st = getSkState(); st[k]=v; localStorage.setItem("asc_sk_state_v1", JSON.stringify(st));
       if (!inl) { const o=document.getElementById("skOut_"+k); if(o) o.textContent = k==="semesterJenis"?String(v||"").toUpperCase():v; }
@@ -3757,7 +3832,8 @@
       const p3 = st.ketiga ?? `Segala biaya yang timbul akibat dari pelaksanaan keputusan ini, dibebankan pada anggaran ${esc(sp.namaSekolah)}.`;
       const p4 = st.keempat ?? "Keputusan ini berlaku sejak tanggal ditetapkan, dan apabila terdapat kekeliruan dalam keputusan ini, akan diadakan pembetulan kembali sebagaimana mestinya.";
       return `<div class="sk-form no-print">
-        <label>Nomor Surat<input id="skIn_nomor" type="text" value="${esc(st.nomor)}" oninput="updateSkField('nomor',this.value)" /></label>
+        <label>Nomor Surat<div style="display:flex;gap:6px;"><input id="skIn_nomor" type="text" value="${esc(st.nomor)}" oninput="updateSkField('nomor',this.value)" /><button type="button" class="secondary" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="nextSkNomor()" title="Isi nomor urut berikutnya sesuai Pola Nomor — counter naik otomatis, reset tiap tahun ajaran baru">🔢 Berikutnya</button></div></label>
+        <label>Pola Nomor<input id="skIn_nomorPattern" type="text" value="${esc(getSkNomorState().pattern)}" oninput="saveSkNomorPattern(this.value)" title="Gunakan {no} = nomor urut, {tahun} = tahun ajaran" /><span class="muted" style="font-size:10px;">{no} = nomor urut • {tahun} = tahun ajaran</span></label>
         <label>Semester<select id="skIn_semesterJenis" onchange="updateSkField('semesterJenis',this.value)"><option value="Genap"${st.semesterJenis==="Genap"?" selected":""}>Genap</option><option value="Ganjil"${st.semesterJenis==="Ganjil"?" selected":""}>Ganjil</option></select></label>
         <label>Tahun Ajaran<input id="skIn_tahunAjaran" type="text" value="${esc(st.tahunAjaran)}" oninput="updateSkField('tahunAjaran',this.value)" /></label>
         <label>Ukuran Huruf (px)<input id="skIn_fontSize" type="number" step="0.5" min="8" max="18" value="${esc(st.fontSize)}" oninput="updateSkField('fontSize',this.value)" /></label>
@@ -3770,7 +3846,7 @@
         <div style="display:flex;align-items:end;"><button type="button" class="secondary" onclick="resetSkText()">Reset Teks SK</button></div>
       </div>
       <article class="sk-page" id="skPage" style="--sk-body-size:${Number(st.fontSize)||10.5}px;">
-        <div class="sk-kop"><img id="v-logo-l" class="sk-logo-img" alt="Logo L"${st.logoL?` src="${esc(st.logoL)}"`:""} /><div class="sk-kop-text">
+        <div class="sk-kop"><img id="v-logo-l" class="sk-logo-img" alt="Logo L"${(st.logoL||sp.logo)?` src="${esc(st.logoL||sp.logo)}"`:""} /><div class="sk-kop-text">
           <p style="font-size:12pt;line-height:1.35;">${esc(sp.instansi1)}</p><p style="font-size:14pt;font-weight:bold;line-height:1.35;">${esc(sp.instansi2)}</p>
           <p style="font-size:15pt;font-weight:bold;line-height:1.3;margin-bottom:1.5pt;">${esc(sp.namaSekolah.toUpperCase())}</p>
           <p style="font-size:8pt;line-height:1.4;">${esc(sp.alamat)}</p><p style="font-size:8pt;line-height:1.4;">${esc(sp.kontak)}</p><p style="font-size:8pt;line-height:1.4;">Pos-el ${esc(sp.email)}</p>
@@ -3873,7 +3949,7 @@
       if (!DATA) return "";
       const sp = getSchoolProfile(), bInfo = getBlockedSlotSet(DATA.days);
       const payload = {
-        sekolah: sp.namaSekolah, jenjang: sp.jenjang, dicetak: new Date().toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric" }),
+        sekolah: sp.namaSekolah, jenjang: sp.jenjang, logo: sp.logo || "", dicetak: new Date().toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric" }),
         hari: DATA.days.map(d => d.name), waktu: getWaktuMap(), nPeriode: (DATA.periods.length || 12),
         blocked: bInfo.showLabel ? [...bInfo.set].map(s => s) : [], blockedLabel: bInfo.label,
         guru: Object.values(DATA.teachers).map(t => ({ id: t.id, n: t.name })),
@@ -3925,7 +4001,7 @@
     th, td { padding:4px 6px; }
   }
 </style></head><body>
-<header><h1>📅 Jadwal ${payload.sekolah}</h1><p>${payload.jenjang} • dibagikan ${payload.dicetak} • SiJadwal Sekolah</p></header>
+<header>${payload.logo?`<img src="${payload.logo}" alt="Logo sekolah" style="height:54px;object-fit:contain;" />`:""}<h1>📅 Jadwal ${payload.sekolah}</h1><p>${payload.jenjang} • dibagikan ${payload.dicetak} • SiJadwal Sekolah</p></header>
 <div class="print-title" id="printTitle"></div>
 <div class="bar">
   <select id="mode"><option value="teacher">👩‍🏫 Guru</option><option value="class">🏫 Kelas</option></select>
@@ -4357,6 +4433,18 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
       downloadBlob(new Blob([ics], { type:"text/calendar;charset=utf-8" }), `Jadwal_${nm}.ics`);
       showToast(`📆 Kalender .ics diunduh (${tId ? "khusus guru terpilih" : "semua guru"}${cal?.end ? ", berulang s/d akhir semester" : ""}).`, "ok");
     }
+function updateBackupBadge() {
+      const badge = document.getElementById("backupAgeBadge"), btn = document.getElementById("btnBackupDb");
+      let last = null; try { last = new Date(localStorage.getItem("asc_last_backup_v1") || ""); } catch {}
+      if (!last || isNaN(last)) { if (badge) badge.style.display = "none"; if (btn) btn.title = "Unduh seluruh database (Master Data, NIP, Waktu Kosong, SK, Jadwal)"; return; }
+      const days = Math.floor((Date.now() - last.getTime()) / 86400000);
+      if (badge) {
+        badge.textContent = days <= 0 ? "baru" : `${days} hr`;
+        badge.className = "pill " + (days > 7 ? "pill-err" : days >= 4 ? "pill-warn" : "pill-ok");
+        badge.style.display = "";
+      }
+      if (btn) btn.title = `Backup terakhir: ${last.toLocaleString("id-ID")}${days > 7 ? " — sudah lebih dari 7 hari, pertimbangkan backup baru" : ""}`;
+    }
 function exportFullBackupJSON() {
       saveWorkingData();
       const dump = { app: "SiJadwal", version: 1, exportedAt: new Date().toISOString(), storage: {} };
@@ -4369,6 +4457,8 @@ function exportFullBackupJSON() {
       const tgl = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`, jam = `${pad(now.getHours())}-${pad(now.getMinutes())}`;
       const fname = sanitizeFileName(`Backup_SiJadwal_${sp.namaSekolah}_${tgl}_${jam}`) + ".json";
       downloadBlob(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json;charset=utf-8;" }), fname);
+      localStorage.setItem("asc_last_backup_v1", new Date().toISOString());
+      updateBackupBadge();
       showToast("Backup database lengkap (.json) berhasil diunduh!", "ok");
     }
 
