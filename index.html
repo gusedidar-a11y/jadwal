@@ -196,20 +196,19 @@
     .gen-box label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
     .gen-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 
-    .timeoff-topbar, .master-toolbar { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; box-shadow: var(--shadow); }
-    .timeoff-layout { display: grid; grid-template-columns: minmax(300px,410px) minmax(0,1fr); gap: 14px; align-items: start; }
+    .master-toolbar { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; box-shadow: var(--shadow); }
     .md-shell { display: grid; grid-template-columns: 205px minmax(0,1fr); gap: 12px; align-items: start; }
-    @media (max-width: 900px) { .timeoff-layout, .md-shell { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .md-shell { grid-template-columns: 1fr; } }
     .md-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
     .md-row-actions { display: inline-flex; gap: 4px; align-items: center; justify-content: center; white-space: nowrap; }
     .md-mini-btn { padding: 3px 7px; font-size: 11px; border-radius: 6px; line-height: 1.25; }
-    .timeoff-list-panel, .timeoff-editor-panel, .md-sidebar, .md-main, .md-actions { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; box-shadow: var(--shadow); }
-    .timeoff-list-scroll, .md-table-wrap { max-height: 62vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
-    .to-list-table, .md-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .to-list-table th, .md-table th { position: sticky; top: 0; background: var(--th-bg); z-index: 2; padding: 7px; }
-    .to-list-table td, .md-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); cursor: pointer; }
-    .to-list-row:hover td, .md-row:hover td { background: var(--accent-soft); }
-    .to-list-row.active td, .md-row.active td { background: rgba(56,189,248,.26); }
+    .timeoff-editor-panel, .md-sidebar, .md-main, .md-actions { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; box-shadow: var(--shadow); }
+    .md-table-wrap { max-height: 62vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
+    .md-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .md-table th { position: sticky; top: 0; background: var(--th-bg); z-index: 2; padding: 7px; }
+    .md-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .md-row:hover td { background: var(--accent-soft); }
+    .md-row.active td { background: rgba(56,189,248,.26); }
     .mini-grid { display: inline-grid; gap: 1px; background: #0f172a; padding: 2px; border: 1px solid #475569; border-radius: 3px; }
     .mini-cell { width: 5px; height: 5px; background: #22c55e; }
     .mini-cell.off { background: #ef4444; }
@@ -450,13 +449,12 @@
 
   <div class="tabs no-print">
     <span class="tab-grp"><span class="tab-grp-label">Persiapan</span>
-      <button class="tab" data-tab="masterdata" onclick="switchTab('masterdata')" title="Langkah 1 — Master Data: Mapel, Guru, Kelas, Ruang & daftar Pelajaran"><span class="step-no">1</span>🗂️ Data Sekolah</button>
-      <button class="tab" data-tab="timeoff" onclick="switchTab('timeoff')" title="Langkah 2 — Slot dilarang untuk Guru, Mapel & Kelas (upacara, jam pulang, dll.)"><span class="step-no">2</span>⏱️ Waktu Kosong</button>
+      <button class="tab" data-tab="masterdata" onclick="switchTab('masterdata')" title="Langkah 1 — Master Data: Mapel, Guru, Kelas, Ruang, daftar Pelajaran & Waktu Kosong"><span class="step-no">1</span>🗂️ Data Sekolah</button>
     </span>
     <span class="tab-sep"></span>
     <span class="tab-grp"><span class="tab-grp-label">Pembuatan</span>
-      <button class="tab" data-tab="generator" onclick="switchTab('generator')" title="Langkah 3 — Input daftar pelajaran lalu susun jadwal otomatis"><span class="step-no">3</span>⚡ Generate Jadwal</button>
-      <button class="tab" data-tab="master" onclick="switchTab('master')" title="Langkah 4 — Periksa hasil, geser kartu, kunci, atau Generate Sisa / Optimalkan"><span class="step-no">4</span>🧩 Master Jadwal</button>
+      <button class="tab" data-tab="generator" onclick="switchTab('generator')" title="Langkah 2 — Input daftar pelajaran lalu susun jadwal otomatis"><span class="step-no">2</span>⚡ Generate Jadwal</button>
+      <button class="tab" data-tab="master" onclick="switchTab('master')" title="Langkah 3 — Periksa hasil, geser kartu, kunci, atau Generate Sisa / Optimalkan"><span class="step-no">3</span>🧩 Master Jadwal</button>
     </span>
     <span class="tab-sep"></span>
     <span class="tab-grp"><span class="tab-grp-label">Hasil</span>
@@ -855,12 +853,11 @@
         <div class="onboard-hero">
           <div style="max-width:640px;">
             <h2 style="margin:0 0 6px;font-size:20px;">Selamat Datang di SiJadwal Sekolah (${esc(sp.jenjang)})</h2>
-            <p class="muted" style="font-size:13px;line-height:1.5;margin:0;">Susun jadwal dalam <strong>4 langkah runtut</strong> di bawah ini — dari data sekolah sampai jadwal siap cetak (Kartu, Pembagian Tugas, Konversi &amp; SK) untuk jenjang <strong>SD, SMP, SMA, dan SMK</strong>.</p>
+            <p class="muted" style="font-size:13px;line-height:1.5;margin:0;">Susun jadwal dalam <strong>3 langkah runtut</strong> di bawah ini — dari data sekolah sampai jadwal siap cetak (Kartu, Pembagian Tugas, Konversi &amp; SK) untuk jenjang <strong>SD, SMP, SMA, dan SMK</strong>.</p>
             <div class="steps-strip">
               <button type="button" class="step-card" onclick="openProfileModal()" title="Langkah 1"><span class="step-no">1</span><span><strong>🏫 Profil &amp; Jam</strong><small>Jenjang, identitas sekolah &amp; waktu jam 1–12 (⚡ isi otomatis)</small></span></button>
-              <button type="button" class="step-card" onclick="switchTab('masterdata')" title="Langkah 2"><span class="step-no">2</span><span><strong>🗂️ Data Sekolah</strong><small>Guru, mapel, kelas, ruang &amp; daftar pelajaran (JP)</small></span></button>
-              <button type="button" class="step-card" onclick="switchTab('timeoff')" title="Langkah 3"><span class="step-no">3</span><span><strong>⏱️ Waktu Kosong</strong><small>Upacara, istirahat &amp; jam pulang — atur massal per tingkat</small></span></button>
-              <button type="button" class="step-card" onclick="switchTab('generator')" title="Langkah 4"><span class="step-no">4</span><span><strong>⚡ Generate Jadwal</strong><small>Susun otomatis, lalu rapikan &amp; kunci di Master Jadwal</small></span></button>
+              <button type="button" class="step-card" onclick="switchTab('masterdata')" title="Langkah 2"><span class="step-no">2</span><span><strong>🗂️ Data Sekolah</strong><small>Guru, mapel, kelas, ruang, pelajaran (JP) &amp; ⏱️ waktu kosong</small></span></button>
+              <button type="button" class="step-card" onclick="switchTab('generator')" title="Langkah 3"><span class="step-no">3</span><span><strong>⚡ Generate Jadwal</strong><small>Susun otomatis, lalu rapikan &amp; kunci di Master Jadwal</small></span></button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
               <button type="button" class="print-btn" onclick="openQuickSetup()" title="Profil + kelas + kurikulum + generate otomatis dalam 1 langkah">🪄 Setup Cepat (1 Klik)</button>
@@ -993,8 +990,6 @@
       classes.sort((a, b) => (a.name || a.short).localeCompare(b.name || b.short, "id", { numeric:true }));
       return { days, periods, dayMaxPeriods, blockedInfo, teachers, subjects, classes };
     }
-    function setTimeOffMode(m) { TIME_OFF_MODE = m; TIME_OFF_SELECTED = null; render(); }
-    function selectTimeOffEntity(k) { TIME_OFF_SELECTED = k; render(); }
     function startTimeOffPaint(e, dIdx, pKey) {
       if (e.button !== 0 || !TIME_OFF_SELECTED) return;
       e.preventDefault();
@@ -1015,7 +1010,7 @@
       cell.className = "to-cell " + (isGlobal ? "to-global " : "") + (isBlocked ? "to-off" : "to-ok");
       cell.textContent = isBlocked ? "✕" : (isGlobal ? "G" : "✓");
     }
-    window.addEventListener("mouseup", () => { if (!TIME_OFF_DRAG.active) return; TIME_OFF_DRAG.active = false; saveTimeOff(); if (activeTab === "timeoff") render(); });
+    window.addEventListener("mouseup", () => { if (!TIME_OFF_DRAG.active) return; TIME_OFF_DRAG.active = false; saveTimeOff(); if (activeTab === "masterdata") render(); });
     function toggleTimeOffDay(dIdx) {
       if (!TIME_OFF_SELECTED) return;
       const ctx = getTimeOffContext(), maxP = ctx.dayMaxPeriods[dIdx], curSet = getEntityBlockedSet(TIME_OFF_MODE, TIME_OFF_SELECTED);
@@ -1151,33 +1146,20 @@
       const oldP = countClassSlotViolations(pagi.map(t => t.id), 0, split + 1, 12) + countClassSlotViolations(sore.map(t => t.id), 0, 1, split);
       showToast(`🌅 Kelas ${pagiTk} pagi (jam 1–${split}) • 🌙 Kelas ${soreTk} sore (jam ${split + 1}–12)${oldP ? ` • ⚠️ ${oldP} kartu lama terdampak — Generate ulang` : ""}`, oldP ? "warn" : "ok");
     }
-    function renderTimeOffView() {
-      const ctx = getTimeOffContext(), q = document.getElementById("searchInput").value.trim().toLowerCase(), stats = getTimeOffStats();
-      const modeItems = { teacher: ctx.teachers, subject: ctx.subjects, class: ctx.classes };
-      const modeTitle = { teacher:"Waktu Kosong Guru", subject:"Sel Terlarang Mapel", class:"Waktu Kosong Kelas" };
-      const modeListTitle = { teacher:"Daftar Guru", subject:"Daftar Mata Pelajaran", class:"Daftar Kelas" };
-      const items = (modeItems[TIME_OFF_MODE] || ctx.teachers).filter(it => !q || `${it.name||""} ${it.short||""}`.toLowerCase().includes(q));
-      const keys = items.map(it => getEntityTimeOffKey(TIME_OFF_MODE, it));
-      if (!TIME_OFF_SELECTED || !keys.includes(TIME_OFF_SELECTED)) TIME_OFF_SELECTED = keys[0] || null;
-      const selObj = items.find(it => getEntityTimeOffKey(TIME_OFF_MODE, it) === TIME_OFF_SELECTED) || null;
-      const selSet = TIME_OFF_SELECTED ? getEntityBlockedSet(TIME_OFF_MODE, TIME_OFF_SELECTED) : new Set();
-      const listHtml = !items.length ? `<tr><td colspan="4" class="muted" style="text-align:center;padding:16px;">Belum ada data. Tambah lewat Master Data atau impor XML.</td></tr>` :
-        items.map(it => {
-          const key = getEntityTimeOffKey(TIME_OFF_MODE, it), bSet = getEntityBlockedSet(TIME_OFF_MODE, key);
-          let mini = `<div class="mini-grid" style="grid-template-columns:repeat(${ctx.periods.length},5px);">`;
-          ctx.days.forEach((_, dIdx) => ctx.periods.forEach((p, pIdx) => {
-            const pKey = Number(p.num ?? p.period ?? p.id ?? (pIdx + 1));
-            mini += `<span class="mini-cell${pKey>ctx.dayMaxPeriods[dIdx]?" out":bSet.has(`${dIdx}|${pKey}`)?" off":ctx.blockedInfo.set.has(`${dIdx}|${pKey}`)?" global":""}"></span>`;
-          }));
-          mini += `</div>`;
-          return `<tr class="to-list-row${key===TIME_OFF_SELECTED?" active":""}" onclick="selectTimeOffEntity('${esc(key)}')"><td><strong>${esc(it.name||it.short)}${TIME_OFF_MODE==="subject"&&SLOT_PREF[key]?" ⭐":""}</strong></td><td style="text-align:center;width:54px;">${esc(it.short||"-")}</td><td style="text-align:center;width:54px;">${bSet.size?`<span class="pill pill-err">${bSet.size} ✕</span>`:`<span class="muted">0</span>`}</td><td style="text-align:center;">${mini}</td></tr>`;
-        }).join("");
-      const gs = getGenSettings(), wMap = getWaktuMap();
-      const curPref = (TIME_OFF_MODE === "subject" && selObj) ? (SLOT_PREF[getEntityTimeOffKey("subject", selObj)] || null) : null;
-      const prefHtml = (TIME_OFF_MODE === "subject" && selObj) ? `
+    /* ---- ⏱️ Waktu Kosong — terintegrasi di tab 🗂️ Data Sekolah (muncul di bawah tabel saat baris dipilih) ---- */
+    function renderMasterTimeOff(d) {
+      if (!["teacher", "subject", "class"].includes(MD_TAB)) return "";
+      const meta = MD_META[MD_TAB], ctx = getTimeOffContext(), wMap = getWaktuMap(), gs = getGenSettings();
+      const modeLbl = ({ teacher:"Guru", subject:"Mapel", class:"Kelas" })[MD_TAB] || MD_TAB;
+      const modeTitle = { teacher:"Waktu Kosong Guru", subject:"Sel Terlarang Mapel", class:"Waktu Kosong Kelas" }[MD_TAB] || "Waktu Kosong";
+      const ent = MD_SELECTED ? d[meta.dict][MD_SELECTED] : null;
+      if (ent) { TIME_OFF_MODE = MD_TAB; TIME_OFF_SELECTED = getEntityTimeOffKey(MD_TAB, ent); }
+      const selSet = ent ? getEntityBlockedSet(MD_TAB, ent) : new Set();
+      const curPref = (MD_TAB === "subject" && ent) ? (SLOT_PREF[getEntityTimeOffKey("subject", ent)] || null) : null;
+      const prefHtml = (MD_TAB === "subject" && ent) ? `
         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border:1px dashed var(--border);border-radius:8px;padding:8px 10px;">
           <strong style="font-size:12px;">⭐ Preferensi Jam (lunak):</strong>
-          <span class="muted" style="font-size:11px;">${esc(selObj.name||selObj.short)} disukai di jam</span>
+          <span class="muted" style="font-size:11px;">${esc(ent.name||ent.short)} disukai di jam</span>
           <select id="prefP1">${ctx.periods.map((p,i)=>{const k=Number(p.num??p.period??p.id??(i+1));return `<option value="${k}"${(curPref?curPref.p1:1)===k?" selected":""}>${k}</option>`;}).join("")}</select>
           <span class="muted">s/d</span>
           <select id="prefP2">${ctx.periods.map((p,i)=>{const k=Number(p.num??p.period??p.id??(i+1));return `<option value="${k}"${(curPref?curPref.p2:5)===k?" selected":""}>${k}</option>`;}).join("")}</select>
@@ -1185,14 +1167,15 @@
           <button type="button" class="secondary" onclick="clearSubjectPrefEditor()" ${curPref?"":"disabled"}>Hapus</button>
           <span class="muted" style="font-size:10.5px;">Generator mengutamakan rentang ini (tidak memblokir — jadwal tetap maksimal).</span>
         </div>` : "";
-      const edHtml = !selObj ? `<div class="muted" style="padding:18px;text-align:center;">Pilih item di kiri.</div>` : `
+      const edHtml = !ent ? `<div class="muted" style="padding:16px;text-align:center;">⏱️ <strong>Waktu Kosong ${modeLbl}</strong> — klik salah satu baris ${esc(meta.label)} pada tabel di atas, matriks pengatur waktu kosongnya akan tampil di sini (klik/seret sel: <strong>✕ Merah</strong> = dilarang, <strong>✓ Hijau</strong> = tersedia).</div>` : `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-          <div><div style="font-size:15px;font-weight:700;">${modeTitle[TIME_OFF_MODE]||"Waktu Kosong"}: <span style="color:var(--accent);">${esc(selObj.name||selObj.short)}</span></div><div class="muted">Klik atau seret kotak: <strong>✕ Merah</strong> = dilarang diisi jadwal, <strong>✓ Hijau</strong> = tersedia. Klik Hari/Jam untuk toggle penuh.</div></div>
+          <div><div style="font-size:15px;font-weight:700;">${modeTitle}: <span style="color:var(--accent);">${esc(ent.name||ent.short)}</span></div><div class="muted">Klik atau seret kotak: <strong>✕ Merah</strong> = dilarang diisi jadwal, <strong>✓ Hijau</strong> = tersedia. Klik Hari/Jam untuk toggle penuh.</div></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="print-btn" onclick="setAllTimeOffForSelected(false)">✓ Izinkan Semua</button>
             <button type="button" class="danger-btn" onclick="setAllTimeOffForSelected(true)">✕ Blokir Semua</button>
             <button type="button" class="secondary" onclick="copyTimeOffPattern()">Salin</button>
             <button type="button" class="secondary" ${TIME_OFF_CLIPBOARD?"":"disabled"} onclick="pasteTimeOffPattern()">Tempel${TIME_OFF_CLIPBOARD?` (${TIME_OFF_CLIPBOARD.length})`:""}</button>
+            <button type="button" class="secondary" onclick="clearAllTimeOffForMode()" title="Hapus semua waktu kosong ${modeLbl} (semua baris)">🗑️ Reset Semua</button>
           </div>
         </div>
         <div class="to-matrix-wrap"><table class="to-matrix"><thead><tr><th style="text-align:left;padding:0 10px;">Hari \ Jam</th>${ctx.periods.map((p,i)=>{const k=Number(p.num??p.period??p.id??(i+1));const w=wMap[k];return `<th class="to-col-hdr" onclick="toggleTimeOffPeriod(${k})">${esc(p.name||k)}${w?`<span class="to-jam-sub">${esc(w)}</span>`:""}</th>`;}).join("")}</tr></thead><tbody>
@@ -1206,10 +1189,10 @@
         <div class="to-legend"><span><span class="to-swatch" style="background:#4ade80;"></span>✓ Boleh</span><span><span class="to-swatch" style="background:#ef4444;"></span>✕ Terlarang</span><span><span class="to-swatch" style="background:#fde68a;"></span>G Global (${esc(gs.blockedSlots||"-")})</span><span><span class="to-swatch" style="background:#cbd5e1;"></span>- Luar Jam</span></div>${prefHtml}`;
       const tks = [...new Set(ctx.classes.map(c => getTingkat(c.name)).filter(t => t && t !== "LAINNYA"))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
       const tkOpts = `<option value="ALL">Semua Tingkat</option>` + tks.map(t=>`<option value="${esc(t)}">Kelas ${esc(t)}</option>`).join("");
-      const dayOpts = ctx.days.map((d,i)=>`<option value="${i}"${i===0?" selected":""}>${esc(d.name)}</option>`).join("");
+      const dayOpts = ctx.days.map((dy,i)=>`<option value="${i}"${i===0?" selected":""}>${esc(dy.name)}</option>`).join("");
       const perOpt = (sel) => ctx.periods.map((p,i)=>{const k=Number(p.num??p.period??p.id??(i+1));const w=wMap[k];return `<option value="${k}"${k===sel?" selected":""}>${k}${w?` (${esc(w)})`:""}</option>`;}).join("");
-      const bulkHtml = TIME_OFF_MODE === "class" ? `
-      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:10px 0;box-shadow:var(--shadow);">
+      const bulkHtml = MD_TAB === "class" ? `
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-top:12px;box-shadow:var(--shadow);">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><strong>⚡ Atur Massal Waktu Kosong Kelas</strong>
           <button type="button" class="print-btn" onclick="presetUpacaraAllClasses()">🚩 Preset: Senin Jam 1 = Upacara (Semua Kelas)</button>
         </div>
@@ -1246,8 +1229,7 @@
         <div class="muted" style="font-size:10.5px;margin-top:4px;">Atur juga waktu jam 7–12 di 🏫 Profil &amp; Jam menjadi jam sore (mis. 13.00–13.45) agar label waktu sesuai. Tingkat lain (tidak dipilih) tidak diblokir.</div>
         <div class="muted" style="margin-top:6px;font-size:10.5px;">Memblokir slot = slot itu tidak akan diisi pelajaran saat generate (mis. semua kelas X/XI/XII pulang setelah jam ke-8, atau Senin jam 1 khusus upacara). Kartu yang sudah terlanjur di slot tersebut ditandai ⚠️ di Master Jadwal &amp; tab Bentrok.</div>
       </div>` : "";
-      return `<div class="timeoff-topbar"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><button type="button" class="${TIME_OFF_MODE==="teacher"?"":"secondary"}" onclick="setTimeOffMode('teacher')">👨‍🏫 Guru (${ctx.teachers.length})</button><button type="button" class="${TIME_OFF_MODE==="subject"?"":"secondary"}" onclick="setTimeOffMode('subject')">📘 Mapel (${ctx.subjects.length})</button><button type="button" class="${TIME_OFF_MODE==="class"?"":"secondary"}" onclick="setTimeOffMode('class')">🏫 Kelas (${ctx.classes.length})</button><span class="pill pill-warn">${stats.tCount} Guru • ${stats.sCount} Mapel • ${stats.cCount} Kelas</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="secondary" onclick="clearAllTimeOffForMode()">Reset Mode Ini</button><button type="button" class="print-btn" onclick="switchTab('generator')">Generate Jadwal</button><button type="button" class="secondary" onclick="switchTab('master')">Master Jadwal</button></div></div>${bulkHtml}
-      <div class="timeoff-layout"><div class="timeoff-list-panel"><strong>${modeListTitle[TIME_OFF_MODE]||"Daftar"}</strong><div class="timeoff-list-scroll"><table class="to-list-table"><thead><tr><th style="text-align:left;">Nama</th><th>Kode</th><th>Blokir</th><th>Waktu</th></tr></thead><tbody>${listHtml}</tbody></table></div></div><div class="timeoff-editor-panel">${edHtml}</div></div>`;
+      return `<div class="timeoff-editor-panel" id="mdTimeOffEditor" style="margin-top:12px;">${edHtml}</div>${bulkHtml}`;
     }
 
     function parseTugasDanJam(parts) {
@@ -1451,7 +1433,7 @@
       document.getElementById("tugasControls").style.display = tab === "tugas" ? "" : "none";
       document.getElementById("konversiControls").style.display = tab === "konversi" ? "" : "none";
       document.getElementById("cardsControls").style.display = tab === "cards" ? "" : "none";
-      document.getElementById("summary").style.display = ["sk","generator","timeoff","masterdata"].includes(tab) || !DATA ? "none" : "";
+      document.getElementById("summary").style.display = ["sk","generator","masterdata"].includes(tab) || !DATA ? "none" : "";
       if (tab === "cards") populateCardsEntitySelect();
       updatePrintPageOrientation(tab, false); render();
     }
@@ -2629,7 +2611,7 @@
         <div class="gen-box" style="margin-bottom:0;"><label>Slot Terblokir Global (mis: <code>senin:1</code>)<input type="text" value="${esc(gs.blockedSlots)}" oninput="saveGenSetting('blockedSlots',this.value)" /></label>
           <label style="margin-top:8px;">Label Blokir<input type="text" value="${esc(gs.blockedLabel)}" oninput="saveGenSetting('blockedLabel',this.value)" /></label>
           <label style="margin-top:8px;flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" ${gs.showBlockedLabel?"checked":""} onchange="saveGenSetting('showBlockedLabel',this.checked)" /> Tampilkan label di tabel</label>
-          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><button type="button" onclick="switchTab('timeoff')">⏱️ Waktu Kosong (Guru, Mapel &amp; Kelas)</button><span class="pill pill-warn">${st.tCount} Guru • ${st.sCount} Mapel • ${st.cCount} Kelas</span></div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><button type="button" onclick="switchTab('masterdata')" title="Waktu kosong kini terintegrasi di tab Data Sekolah — klik baris Guru/Mapel/Kelas lalu atur matriks di bawah tabel">⏱️ Waktu Kosong (Guru, Mapel &amp; Kelas)</button><span class="pill pill-warn">${st.tCount} Guru • ${st.sCount} Mapel • ${st.cCount} Kelas</span></div>
         </div>
         <div class="gen-box" style="margin-bottom:0;">
           <label>Mode Kualitas Pencarian
@@ -2927,7 +2909,7 @@
         <button type="button" class="secondary" onclick="redoHistory()" title="Ulangi aksi yang dibatalkan (Ctrl+Y)">↪ Ulang</button>
         <button type="button" class="secondary" onclick="saveScenario()" title="Simpan versi jadwal saat ini untuk dibandingkan">💾 Simpan Skenario</button>
         <button type="button" class="secondary" onclick="openScenModal()" title="Bandingkan & muat skenario tersimpan">🆚 Bandingkan</button>
-        <button type="button" class="secondary" onclick="switchTab('timeoff')">⏱️ Waktu Kosong</button>
+        <button type="button" class="secondary" onclick="switchTab('masterdata')" title="Waktu kosong kini terintegrasi di tab Data Sekolah">⏱️ Waktu Kosong</button>
         <button type="button" class="secondary" onclick="exportGeneratedXML()">💾 XML</button>
       </div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
         <select id="masterLockSubjectSel" style="padding:6px 10px;">${subjs.map(s=>`<option value="${esc(s.id)}">${esc(s.short||s.name)} — ${esc(s.name)} ${LOCKS.subjects.has(s.id)?"🔒":""}</option>`).join("")}</select>
@@ -3192,7 +3174,9 @@
 
     function mdOpenTimeOffById(id) {
       const ent = DATA?.[MD_META[MD_TAB]?.dict]?.[id]; if (!ent) return;
-      TIME_OFF_MODE = MD_TAB; TIME_OFF_SELECTED = getEntityTimeOffKey(MD_TAB, ent); switchTab("timeoff");
+      MD_SELECTED = id;
+      if (activeTab !== "masterdata") switchTab("masterdata"); else render();
+      setTimeout(() => document.getElementById("mdTimeOffEditor")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
     }
     function mdOpenLessonsById(id) {
       if (!DATA || !id) return;
@@ -3251,7 +3235,7 @@
       const rowBtns = (id, allowTimeOff, allowLessons) => `<div class="md-row-actions">
         <button type="button" class="secondary md-mini-btn" title="Edit" onclick="event.stopPropagation();mdOpenModal('edit','${escJs(id)}')">✏️</button>
         <button type="button" class="danger-btn md-mini-btn" title="Hapus" onclick="event.stopPropagation();mdDeleteById('${escJs(id)}')">🗑️</button>
-        ${allowTimeOff?`<button type="button" class="secondary md-mini-btn" title="Atur Waktu Kosong" onclick="event.stopPropagation();mdOpenTimeOffById('${escJs(id)}')">⏱️</button>`:""}
+        ${allowTimeOff?`<button type="button" class="secondary md-mini-btn" title="Atur Waktu Kosong — pilih baris ini & buka matriks di bawah tabel" onclick="event.stopPropagation();mdOpenTimeOffById('${escJs(id)}')">⏱️</button>`:""}
         ${allowLessons?`<button type="button" class="secondary md-mini-btn" title="Lihat Pelajaran" onclick="event.stopPropagation();mdOpenLessonsById('${escJs(id)}')">📚</button>`:""}
       </div>`;
 
@@ -3309,6 +3293,7 @@
             </div>
           </div>
           <div class="md-table-wrap"><table class="md-table"><thead>${th}</thead><tbody>${tb}</tbody></table></div>
+          ${renderMasterTimeOff(d)}
         </section>
       </div>`;
     }
@@ -3818,7 +3803,6 @@
 
       if (activeTab === "sk") { document.getElementById("summary").style.display="none"; document.getElementById("viewContainer").innerHTML = renderSK(); return; }
       if (activeTab === "generator") { document.getElementById("summary").style.display="none"; document.getElementById("viewContainer").innerHTML = renderGenerator(); return; }
-      if (activeTab === "timeoff") { document.getElementById("summary").style.display="none"; document.getElementById("viewContainer").innerHTML = renderTimeOffView(); return; }
       if (activeTab === "masterdata") { document.getElementById("summary").style.display="none"; document.getElementById("viewContainer").innerHTML = renderMasterDataView(); return; }
       if (!DATA) { document.getElementById("summary").style.display="none"; document.getElementById("viewContainer").innerHTML = renderOnboardingHome(); return; }
 
@@ -4045,7 +4029,7 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
     function helpOpen(fn) { closeHelpModal(); setTimeout(() => { try { fn(); } catch {} }, 60); }
     function openHelpModal() {
       const modal = document.getElementById("helpModal");
-      const nav = [["hp-mulai","⚡ Mulai Cepat"],["hp-1","1 🏫 Profil & Jam"],["hp-2","2 🗂️ Data Sekolah"],["hp-3","3 ⏱️ Waktu Kosong"],["hp-4","4 ⚡ Generate"],["hp-5","5 🧩 Master Jadwal"],["hp-hasil","📅 Hasil & Bagikan"],["hp-laporan","📊 Laporan"],["hp-backup","💾 Backup"],["hp-pintasan","⌨️ Pintasan"],["hp-faq","❓ FAQ"]];
+      const nav = [["hp-mulai","⚡ Mulai Cepat"],["hp-1","1 🏫 Profil & Jam"],["hp-2","2 🗂️ Data Sekolah + Waktu Kosong"],["hp-4","3 ⚡ Generate"],["hp-5","4 🧩 Master Jadwal"],["hp-hasil","📅 Hasil & Bagikan"],["hp-laporan","📊 Laporan"],["hp-backup","💾 Backup"],["hp-pintasan","⌨️ Pintasan"],["hp-faq","❓ FAQ"]];
       const step = (id, no, ico, judul, isi, aksi) => `<div class="help-step" id="${id}">
           <div class="help-step-hd"><span class="help-step-no">${no}</span><span style="font-size:17px;">${ico}</span><strong style="font-size:13.5px;">${judul}</strong></div>
           <div class="help-step-body">${isi}</div>
@@ -4065,7 +4049,7 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
              <strong>A. 🪄 Setup Cepat:</strong> isi satu formulir singkat → aplikasi otomatis membuat profil, kelas, pelajaran (template kurikulum Merdeka/K13), blokir upacara, dan generate jadwal <strong>dalam sekali klik</strong>. Nama guru memakai placeholder — tinggal diganti nama asli.<br/>
              <strong>B. 📂 Impor XML</strong> dari aSc Timetables bila sudah punya datanya.<br/>
              <strong>C. 📥 Restore DB</strong> dari file backup JSON (pindah komputer / lanjut semester lalu).<br/>
-             <strong>D. Manual:</strong> ikuti Langkah 1–5 di bawah ini secara berurutan.`,
+             <strong>D. Manual:</strong> ikuti Langkah 1–4 di bawah ini secara berurutan.`,
             `${btn("🪄 Jalankan Setup Cepat", "openQuickSetup", "print-btn")} ${btn("📂 Impor XML", "()=>document.getElementById('xmlFile').click()")}`)}
           ${step("hp-1", "1", "🏫", "Profil Sekolah & Waktu Jam",
             li([
@@ -4076,7 +4060,7 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
               ` 👥 NIP & tugas tambahan guru diisi lewat tombol <strong>👥 NIP</strong> (format: <code>Nama | NIP | Tugas | JJTT</code> per baris).`
             ]),
             btn("Buka 🏋 Profil & Jam", "openProfileModal", "print-btn"))}
-          ${step("hp-2", "2", "🗂️", "Data Sekolah (Master Data)",
+          ${step("hp-2", "2", "🗂️", "Data Sekolah (Master Data) + Waktu Kosong",
             li([
               `Buka tab <strong>① 🗂️ Data Sekolah</strong>. Isi berurutan: Mapel → Guru → Kelas → Ruang → Pelajaran.`,
               `Cepat buat banyak kelas/ruang: tombol <strong>🧩 Buat Massal</strong> (mis. "X" 8 kelas → X 1–X 8).`,
@@ -4084,31 +4068,24 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
               `<strong>Pelajaran</strong> = inti jadwal. Format per baris:<br/><code>Guru | Mapel | Kelas | Total JP | Pola | Ruang</code><br/>contoh: <code>Budi, S.Pd | Matematika | X 1, X 2 | 4 | 2+2 | R.01</code>`,
               `Kolom Pola &amp; Ruang opsional (kosong = otomatis; 🧺 Pool Ruang mengisi ruang bebas). Kelas gabungan pakai <code>+</code> (mis. <code>X 1+X 2</code> untuk pelajaran massal).`,
               `<strong>👥 Team teaching:</strong> <code>Guru A(2) + Guru B(1)</code> membagi beban 2:1; <code>Guru A + Guru B(p)</code> menjadikan B pendamping (0 JP).`,
-              `Bisa juga daftar pelajaran ditulis langsung di tab ③ ⚡ Generate (kotak teks), atau diisi dari <strong>📚 Template Kurikulum</strong>.`
+              `Bisa juga daftar pelajaran ditulis langsung di tab ② ⚡ Generate (kotak teks), atau diisi dari <strong>📚 Template Kurikulum</strong>.`,
+              `<strong>⏱️ Waktu Kosong</strong> terintegrasi di tab ini: klik baris <strong>👨‍🏫 Guru</strong>, <strong>📘 Mapel</strong>, atau <strong>🏫 Kelas</strong> → matriks waktu kosongnya muncul di bawah tabel. Klik/seret sel: <strong>✕ Merah</strong> = dilarang diisi, <strong>✓ Hijau</strong> = tersedia; klik Hari/Jam untuk toggle penuh.`,
+              `Panel <strong>⚡ Atur Massal</strong> (muncul di mode Kelas): 🚩 preset <em>Senin jam 1 = upacara semua kelas</em>, blokir rentang jam per tingkat, <em>jam pulang</em> (blokir semua jam di atas jam ke-N), <strong>🎯 kegiatan berlabel</strong> (P5/Ekstra/Asesmen), dan <strong>🌅🌙 Shift Pagi–Sore</strong> (2 tingkat + batas jam → dua grid waktu terpisah).`,
+              `Mode Mapel punya <strong>⭐ Preferensi Jam</strong> (mis. Matematika diutamakan pagi — lunak, tidak memblokir). Mode Guru: blokir hari/libur per guru (atau ketik di tab Generate: <code>Nama | hari</code>).`
             ]),
             `${btn("Buka 🗂️ Data Sekolah", "()=>switchTab('masterdata')", "print-btn")} ${btn("📚 Template Kurikulum", "()=>{ switchTab('generator'); openTmplModal(); }")}`)}
-          ${step("hp-3", "3", "⏱️", "Waktu Kosong (slot yang tak boleh diisi)",
+          ${step("hp-4", "3", "⚡", "Generate Jadwal Otomatis",
             li([
-              `Buka tab <strong>② ⏱️ Waktu Kosong</strong> — pilih mode: <strong>👨‍🏫 Guru</strong>, <strong>📘 Mapel</strong>, atau <strong>🏫 Kelas</strong>.`,
-              `<strong>Mode Kelas</strong> punya panel <strong>⚡ Atur Massal</strong>: 🚩 preset <em>Senin jam 1 = upacara semua kelas</em>, blokir rentang jam per tingkat, dan <em>jam pulang</em> (blokir semua jam di atas jam ke-N).`,
-              `<strong>🎯 Kegiatan berlabel</strong>: buat "P5/Ekstra/Asesmen" per tingkat — slot terblokir dan labelnya tampil di jadwal.`,
-              `<strong>🌅🌙 Shift Pagi–Sore</strong>: pilih 2 tingkat + batas jam → dua grid waktu terpisah otomatis.`,
-              `<strong>Mode Guru</strong>: blokir hari/libur per guru (atau ketik di tab Generate: <code>Nama | hari</code>).`,
-              `<strong>Mode Mapel</strong>: larang slot tertentu + <strong>⭐ Preferensi Jam</strong> (mis. Matematika diutamakan pagi — lunak, tidak memblokir).`
-            ]),
-            btn("Buka ⏱️ Waktu Kosong", "()=>switchTab('timeoff')", "print-btn"))}
-          ${step("hp-4", "4", "⚡", "Generate Jadwal Otomatis",
-            li([
-              `Buka tab <strong>③ ⚡ Generate</strong>, pastikan daftar pelajaran terisi (Ambil dari Data, Template Kurikulum, atau ketik manual).`,
+              `Buka tab <strong>② ⚡ Generate</strong>, pastikan daftar pelajaran terisi (Ambil dari Data, Template Kurikulum, atau ketik manual).`,
               `Pilih <strong>Mode Kualitas</strong>: ⚡ Cepat (~1 dtk) / ⚖️ Standar / 🏆 Maksimal (paling optimal).`,
               `Batas opsional: <strong>maks JP guru/hari</strong> (mis. 6) dan <strong>maks JP mapel sama/hari</strong> (mis. 2) — otomatis dilonggarkan bila membuat jadwal mustahil.`,
               `Klik <strong>⚡ Generate Otomatis</strong>. Baca laporan: <strong>% Terpasang</strong> (target 100%), <strong>Skor Kualitas</strong>, peringatan kapasitas, dan alasan tiap blok yang gagal.`,
               `Tombol <strong>Buat Kartu Kosong (Manual)</strong> bila ingin menyusun sendiri dari nol.`
             ]),
             btn("Buka ⚡ Generate", "()=>switchTab('generator')", "print-btn"))}
-          ${step("hp-5", "5", "🧩", "Master Jadwal — Periksa & Rapikan",
+          ${step("hp-5", "4", "🧩", "Master Jadwal — Periksa & Rapikan",
             li([
-              `Buka tab <strong>④ 🧩 Master Jadwal</strong>. Kartu yang gagal masuk ada di <em>Dock</em> — klik/seret ke slot hijau.`,
+              `Buka tab <strong>③ 🧩 Master Jadwal</strong>. Kartu yang gagal masuk ada di <em>Dock</em> — klik/seret ke slot hijau.`,
               `Sebelum memindah kartu yang sudah pas, kunci dengan 🔒 (per kelas, per mapel, atau per kartu) agar tak tergeser saat generate ulang.`,
               `Tombol: <strong>Generate Sisa</strong> (pasang blok dock saja) • <strong>Acak Ulang (Jaga 🔒)</strong> • <strong>✨ Optimalkan Kualitas</strong> (meratakan beban & menutup celah tanpa mengacak total) • <strong>🩺 Perbaiki Otomatis</strong> (lepas bentrok + pasang dock + longgarkan batas bertahap sampai maksimal).`,
               `Salah langkah? <strong>↩ Batal / ↪ Ulang</strong> (atau Ctrl+Z / Ctrl+Y).`,
