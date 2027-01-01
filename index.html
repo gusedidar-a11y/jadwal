@@ -3978,7 +3978,9 @@ elM.onchange = fillEnt; elE.onchange = draw; fillEnt();
     function exportShareHTML() {
       if (!DATA) return alert("Belum ada jadwal untuk dibagikan.");
       const html = buildShareHTML();
-      downloadBlob(new Blob([html], { type:"text/html;charset=utf-8" }), `Jadwal_${sanitizeFileName(getSchoolProfile().namaSekolah)}.html`);
+      const now = new Date(), pad = (n) => String(n).padStart(2, "0");
+      const tgl = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`, jam = `${pad(now.getHours())}-${pad(now.getMinutes())}`;
+      downloadBlob(new Blob([html], { type:"text/html;charset=utf-8" }), sanitizeFileName(`Jadwal_${getSchoolProfile().namaSekolah}_${tgl}_${jam}`) + ".html");
       showToast("🌐 HTML interaktif diunduh — kirim filenya via WA/email.", "ok");
     }
 
