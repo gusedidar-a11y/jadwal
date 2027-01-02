@@ -4170,8 +4170,9 @@
     .print-title { display:block; text-align:center; font-size:13.5px; font-weight:700; margin:0 0 6px; }
     * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     html, html[data-theme="dark"] { --bg:#fff; --card:#fff; --tx:#0f172a; --mu:#5b6b81; --bd:#c3cfdd; --th:#e0f2fe; --off:#fef9c3; --off-tx:#92400e; }
-    table { box-shadow:none; font-size:10.5px; }
-    th, td { padding:4px 6px; }
+    table { box-shadow:none; font-size:11px; }
+    th, td { padding:4px 6px; border-color:#475569 !important; }
+    td .m, th small { color:#334155 !important; }
   }
 </style></head><body>
 <header>${payload.logo?`<img src="${payload.logo}" alt="Logo sekolah" style="height:54px;object-fit:contain;" />`:""}<h1>📅 Jadwal ${payload.sekolah}</h1><p>${payload.jenjang} • dibagikan ${payload.dicetak} • SiJadwal Sekolah</p></header>
@@ -4206,66 +4207,84 @@ function downloadPng(){
   var nm = ent.n || "-";
   var cards = D.kartu.filter(function(c){ return isT ? c.t.indexOf(nm)>=0 : c.c.indexOf(nm)>=0; });
   var render = function(logoImg){
-    var S = 3, padX = 14; /* S=3 → render 3x (kualitas tinggi) */
-    var colJam = 62, colDay = 152, rowH = 64, hdrH = 40, footH = 30;
-    var logoH = logoImg ? 64 : 0, titleH = 92 + (logoH ? 14 : 0);
+    var S = 3, padX = 16; /* render 3x — garis & huruf tajam saat di-zoom */
+    var colJam = 64, colDay = 158, rowH = 66, hdrH = 42, footH = 30;
+    var logoH = logoImg ? 64 : 0, titleH = 94 + (logoH ? 14 : 0);
     var N = D.hari.length, W = colJam + N*colDay, H = titleH + hdrH + D.nPeriode*rowH + footH;
     var cv = document.createElement("canvas"); cv.width = W*S; cv.height = H*S;
     var x = cv.getContext("2d"); x.scale(S, S);
-    var txt = "#0f172a", mut = "#5b6b81", grid = "#c3cfdd", thBg = "#e0f2fe", offBg = "#fef9c3", offTx = "#92400e";
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    var txt = "#0f172a", mut = "#475569", grid = "#475569", thBg = "#e0f2fe", offBg = "#fef9c3", offTx = "#92400e";
+    var F = "Arial, Helvetica, sans-serif";
     x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
-    var tx0 = padX;
-    if (logoImg) { var lw = logoImg.width*(logoH/logoImg.height); x.drawImage(logoImg, padX, 14, lw, logoH); tx0 = padX + lw + 14; }
-    x.textAlign = "left"; x.textBaseline = "middle";
-    x.fillStyle = txt; x.font = "700 15px Arial, sans-serif";
-    x.fillText(isT ? "JADWAL MENGAJAR GURU" : "JADWAL PELAJARAN KELAS", tx0, 26);
-    x.font = "700 13px Arial, sans-serif"; x.fillText(nm, tx0, 46);
-    x.fillStyle = mut; x.font = "10.5px Arial, sans-serif";
-    x.fillText(D.sekolah + (D.jenjang ? " • " + D.jenjang : ""), tx0, 64);
-    x.font = "9.5px Arial, sans-serif"; x.fillText("dibagikan " + D.dicetak, tx0, 80);
+    var tTop = titleH, tBot = tTop + hdrH + D.nPeriode*rowH;
     var dayX = function(i){ return colJam + i*colDay; };
+    /* ---- kop ---- */
+    var tx0 = padX;
+    if (logoImg) { var lw = logoImg.width*(logoH/logoImg.height); x.drawImage(logoImg, padX, 16, lw, logoH); tx0 = padX + lw + 16; }
+    x.textAlign = "left"; x.textBaseline = "middle";
+    x.fillStyle = txt; x.font = "700 16px " + F;
+    x.fillText(isT ? "JADWAL MENGAJAR GURU" : "JADWAL PELAJARAN KELAS", tx0, 27);
+    x.font = "700 13.5px " + F; x.fillText(nm, tx0, 48);
+    x.fillStyle = mut; x.font = "11px " + F;
+    x.fillText(D.sekolah + (D.jenjang ? " • " + D.jenjang : ""), tx0, 66);
+    x.font = "10px " + F; x.fillText("dibagikan " + D.dicetak, tx0, 82);
+    /* ---- kepala tabel ---- */
+    x.fillStyle = thBg; x.fillRect(0, tTop, W, hdrH);
     x.textAlign = "center";
-    x.fillStyle = thBg; x.fillRect(0, titleH, colJam, hdrH);
-    for (var i = 0; i < N; i++) x.fillRect(dayX(i), titleH, colDay - 1, hdrH);
-    x.fillStyle = txt; x.font = "700 11px Arial, sans-serif";
-    x.fillText("Jam", colJam/2, titleH + hdrH/2);
-    for (var i = 0; i < N; i++) x.fillText(D.hari[i], dayX(i) + colDay/2, titleH + hdrH/2);
+    x.fillStyle = txt; x.font = "700 11.5px " + F;
+    x.fillText("Jam", colJam/2, tTop + hdrH/2);
+    for (var i = 0; i < N; i++) x.fillText(D.hari[i], dayX(i) + colDay/2, tTop + hdrH/2);
+    /* ---- isi baris ---- */
     for (var p = 1; p <= D.nPeriode; p++) {
-      var y0 = titleH + hdrH + (p - 1)*rowH;
+      var y0 = tTop + hdrH + (p - 1)*rowH;
       if (p % 2 === 0) { x.fillStyle = "#f6f9fc"; x.fillRect(0, y0, W, rowH); }
-      x.fillStyle = txt; x.font = "700 12px Arial, sans-serif";
-      x.fillText(String(p), colJam/2, y0 + rowH/2 - 6);
-      x.fillStyle = mut; x.font = "9px Arial, sans-serif";
-      x.fillText(D.waktu[p] || "", colJam/2, y0 + rowH/2 + 9);
+      x.fillStyle = txt; x.font = "700 12.5px " + F;
+      x.fillText(String(p), colJam/2, y0 + rowH/2 - 7);
+      x.fillStyle = mut; x.font = "9.5px " + F;
+      x.fillText(D.waktu[p] || "", colJam/2, y0 + rowH/2 + 10);
       for (var d = 0; d < N; d++) {
         var cx = dayX(d);
-        x.strokeStyle = grid; x.lineWidth = 1; x.strokeRect(cx + .5, y0 + .5, colDay - 1, rowH);
         var cc = cards.filter(function(c){ return c.d===d && c.p===p; });
         var gl = D.blocked.indexOf(d + "|" + p) >= 0, ac = act(d, p);
         if (cc.length) {
           var cy = y0 + rowH/2, mid = (cc.length + 1)/2;
           for (var ci = 0; ci < cc.length; ci++) {
-            var c = cc[ci], off = (ci + 1 - mid)*22;
+            var c = cc[ci], off = (ci + 1 - mid)*23;
             x.save(); x.beginPath(); x.rect(cx + 2, y0 + 2, colDay - 4, rowH - 4); x.clip();
-            x.fillStyle = txt; x.font = "700 11.5px Arial, sans-serif";
+            x.fillStyle = txt; x.font = "700 12px " + F;
             x.fillText(c.ss || c.s, cx + colDay/2, cy + off - 7);
-            x.fillStyle = mut; x.font = "9px Arial, sans-serif";
-            x.fillText((isT ? c.c.join(", ") : c.t.join(", ")) + (c.r.length ? " • " + c.r.join(",") : ""), cx + colDay/2, cy + off + 7);
+            x.fillStyle = mut; x.font = "10px " + F;
+            x.fillText((isT ? c.c.join(", ") : c.t.join(", ")) + (c.r.length ? " • " + c.r.join(",") : ""), cx + colDay/2, cy + off + 8);
             x.restore();
           }
         } else {
           var lbl = ac ? "🎯 " + ac : (gl ? D.blockedLabel : null);
           if (lbl) {
             x.fillStyle = offBg; x.fillRect(cx + 1, y0 + 1, colDay - 2, rowH - 2);
-            x.fillStyle = offTx; x.font = "700 10px Arial, sans-serif"; x.fillText(lbl, cx + colDay/2, y0 + rowH/2);
+            x.fillStyle = offTx; x.font = "700 10.5px " + F; x.fillText(lbl, cx + colDay/2, y0 + rowH/2);
           } else {
-            x.fillStyle = grid; x.font = "12px Arial, sans-serif"; x.fillText("—", cx + colDay/2, y0 + rowH/2);
+            x.fillStyle = "#94a3b8"; x.font = "12px " + F; x.fillText("—", cx + colDay/2, y0 + rowH/2);
           }
         }
       }
     }
-    x.strokeStyle = grid; x.strokeRect(.5, titleH + .5, W - 1, H - titleH - footH);
-    x.fillStyle = mut; x.font = "9.5px Arial, sans-serif"; x.textAlign = "center";
+    /* ---- garis tabel: lengkap, gelap, tegas ---- */
+    x.strokeStyle = grid; x.lineWidth = 1;
+    x.beginPath();
+    for (var j = 0; j <= N; j++) { var vx = colJam + j*colDay; x.moveTo(vx, tTop); x.lineTo(vx, tBot); }
+    for (var p2 = 1; p2 < D.nPeriode; p2++) { var hy = tTop + hdrH + p2*rowH; x.moveTo(0, hy); x.lineTo(W, hy); }
+    x.stroke();
+    /* garis tebal: bawah kepala + bingkai luar */
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(0, tTop + hdrH); x.lineTo(W, tTop + hdrH);
+    x.moveTo(0, tTop); x.lineTo(W, tTop);
+    x.moveTo(0, tBot); x.lineTo(W, tBot);
+    x.moveTo(0, tTop); x.lineTo(0, tBot);
+    x.moveTo(W, tTop); x.lineTo(W, tBot);
+    x.stroke();
+    x.fillStyle = mut; x.font = "10px " + F; x.textAlign = "center";
     x.fillText("Dibuat dengan SiJadwal Sekolah", W/2, H - footH/2);
     var now = new Date(), p2 = function(n){ return (n < 10 ? "0" : "") + n; };
     var tgl = p2(now.getDate()) + "-" + p2(now.getMonth() + 1) + "-" + now.getFullYear(), jm = p2(now.getHours()) + "-" + p2(now.getMinutes());
